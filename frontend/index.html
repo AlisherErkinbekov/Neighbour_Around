@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Звонки волонтёрам</title>
+<meta name="description" content="Сайт для волонтёров Бишкека: заявки от пожилых людей и людей с инвалидностью на карте города. Регистрация волонтёра, выбор районов и графика. Русский и кыргызский языки.">
+<meta name="theme-color" content="#e5412d">
+<meta name="api-base" content="">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<header class="top">
+  <h1 id="brand" title=""><span data-t="title">Звонки волонтёрам</span><small data-t="sub">Бишкек · пожилые люди и люди с инвалидностью</small></h1>
+  <div class="kpi av" hidden><div><b id="kN">0</b><span data-t="kN">новых</span></div><div><b id="kW">0</b><span data-t="kW">в работе</span></div><div><b id="kD">0</b><span data-t="kD">выполнено сегодня</span></div></div>
+  <div class="who av" id="who" hidden></div>
+  <div class="lang" role="group" aria-label="Тил / Язык" id="lang"><button type="button" data-l="ky" lang="ky">Кыргызча</button><button type="button" data-l="ru" lang="ru">Русский</button></div>
+</header>
+
+<section class="reg" id="reg">
+  <div class="intro">
+    <h2 data-t="h2">Станьте волонтёром — помогайте соседям рядом с домом</h2>
+    <p data-t="lead">Пожилые люди и люди с инвалидностью звонят на линию, когда им нужны лекарства, продукты или сопровождение к врачу. Запишитесь, укажите районы и время, когда вы свободны, — и сразу увидите на карте, кому нужна помощь.</p>
+    <div class="now"><b id="nOpen">0</b><span data-t="now">человек ждут помощи прямо сейчас</span></div>
+    <svg class="mini" id="mini" viewBox="-10 190 1020 1195" role="group" data-ta="miniA" aria-label="Выбор районов на карте"></svg>
+    <ul class="how">
+      <li data-th="how1"></li>
+      <li data-th="how2"></li>
+      <li data-th="how3"></li>
+    </ul>
+  </div>
+
+  <form class="rf" id="rf" autocomplete="on" novalidate>
+    <div class="back" id="already" hidden><span><span data-t="already">Вы уже записаны как</span> <b id="alName"></b></span><button type="button" class="p" id="toApp" data-t="toApp">Перейти к карте</button></div>
+    <h3 id="rfT">Анкета волонтёра</h3>
+    <div class="two">
+      <label for="rName"><span data-t="rName">Имя и фамилия</span><input id="rName" required autocomplete="name" placeholder="Айпери Токтогулова"></label>
+      <label for="rPhone"><span data-t="rPhone">Телефон</span><input id="rPhone" type="tel" inputmode="tel" required autocomplete="tel" placeholder="+996 555 123 456" aria-describedby="phHint"><span class="hint" id="phHint" aria-live="polite"></span></label>
+    </div>
+    <fieldset><legend><span data-t="lgDist">Где удобно помогать</span> <small data-t="lgDistS">— можно нажать на район на карте слева</small></legend><div class="chips" id="rDist"></div></fieldset>
+    <fieldset><legend data-t="lgHelp">Чем можете помочь</legend><div class="chips" id="rHelp"></div></fieldset>
+    <fieldset><legend data-t="lgWhen">Когда вы свободны</legend>
+      <div class="pre" id="pre"><button type="button" data-p="wkev" data-t="pWkev">Будни вечером</button><button type="button" data-p="wkend" data-t="pWkend">Выходные днём</button><button type="button" data-p="all" data-t="pAll">Каждый день 9–18</button><button type="button" data-p="none" data-t="pNone">Очистить</button></div>
+      <div class="days" id="days"></div>
+      <p class="sumr" id="sumr"></p>
+    </fieldset>
+    <label class="chk" for="rOk"><input id="rOk" type="checkbox" required><span data-t="rOk">Согласен(на), что мои имя и телефон увидят координаторы линии</span></label>
+    <p class="err" id="rErr" hidden></p>
+    <div class="fa"><button class="p" type="submit" id="rGo">Записаться и открыть карту</button><button type="button" class="danger" id="rDel" hidden></button></div>
+  </form>
+</section>
+
+<div id="appv" hidden>
+<main>
+  <section class="mapbox" data-ta="mapA" aria-label="Карта города">
+    <div class="mhead"><h2 id="mapT">Карта Бишкека<span id="mapS"></span></h2></div>
+    <div class="wrap" id="wrap">
+      <div id="map" data-ta="mapA" aria-label="Карта Бишкека"><span data-t="mapLoad">Загружается карта…</span></div>
+    </div>
+  </section>
+
+  <div class="side">
+    <section id="inc" class="inc" aria-live="polite"></section>
+
+    <section>
+      <h2 class="s"><span data-t="calls">Заявки</span> <small id="cnt"></small></h2>
+      <div class="bar">
+        <input id="q" type="search" data-tp="qPh" placeholder="Поиск">
+        <div class="seg" role="group" id="stSeg">
+          <button data-v="open" aria-pressed="true" data-t="sOpen">Открытые</button><button data-v="all" aria-pressed="false" data-t="sAll">Все</button><button data-v="done" aria-pressed="false" data-t="sDone">Выполненные</button>
+        </div>
+        <select id="fd" data-ta="fdA" aria-label="Район"></select>
+        <select id="fc" data-ta="fcA" aria-label="Категория"></select>
+        <button type="button" id="sim" data-t="simB">Тестовый звонок</button>
+      </div>
+      <ul class="calls" id="list"></ul>
+      <p class="mapnote" data-t="sample">Пример: имена, номера и квартиры в начальном списке вымышлены.</p>
+    </section>
+  </div>
+</main>
+<p class="foot"><span data-t="foot"></span> <b id="mode"></b></p>
+</div>
+<div class="toast" id="toast" hidden role="status"><span id="tMsg"></span><button id="undo" data-t="undo">Отменить</button></div>
+
+<noscript><p class="foot">Для работы сайта включите JavaScript.</p></noscript>
+<script src="vendor/leaflet/leaflet.js"></script>
+<script src="js/geodata.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/phone.js"></script>
+<script src="js/api.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

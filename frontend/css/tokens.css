@@ -1,0 +1,8 @@
+/* Дизайн-токены: цвета, темы, цвета районов. Описание — docs/DESIGN.md */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#15100e);--ink:light-dark(#1a1412,#f6efec);--mute:light-dark(#6b5d58,#b5a7a1);
+--acc:#e5412d;--acc2:light-dark(#c2301e,#ff6a55);--soft:light-dark(#ffe6dc,#3a201a);--land:light-dark(#fff8f5,#211816);
+--line:light-dark(#ecd9d1,#3d2e29);--card:light-dark(#fff,#1d1513);--ok:light-dark(#1f6f4a,#6fd3a1);--blue:#2f63e0;
+--road:light-dark(#ffffff,#5a4a44);--roadc:light-dark(#d9c3b9,#2c211e);--water:light-dark(#8cc6e8,#2d5f80);--park:light-dark(#d6ecc9,#24392a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{--c-len:light-dark(#2f6fdf,#7ea6ff);--c-okt:light-dark(#d98200,#ffb547);--c-sve:light-dark(#8e44c9,#c48cf0);--c-per:light-dark(#11968a,#4fd1c0)}
