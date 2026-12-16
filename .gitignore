@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+
+# база данных (создаётся при запуске)
+*.db
+*.db-journal
+
+# системное
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
