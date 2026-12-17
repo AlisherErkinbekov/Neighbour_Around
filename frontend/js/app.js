@@ -34,20 +34,20 @@ function atPlace(name,id){const p=PL.find(q=>q.n==name);if(!p)return null;const 
 
 /* ---------- заявки (пример) ---------- */
 const seed=[
- {id:101,t:now-4*M,name:'Галина Петровна',phone:'0555 10-22-31',cat:'pens',pl:'6-й микрорайон',addr:'дом 14, кв. 37',need:'Закончились лекарства от давления, рецепт есть. Нужно купить и принести.',urg:true,st:'new'},
- {id:102,t:now-18*M,name:'Бакыт',phone:'0555 41-07-88',cat:'inv',pl:'Джал-23 микрорайон',addr:'дом 3, кв. 12',need:'Передвигается на коляске, нужно сопроводить в поликлинику в четверг к 10:00.',urg:false,st:'new'},
- {id:103,t:now-35*M,name:'Нина Ивановна',phone:'0555 77-90-02',cat:'pens',pl:'Учкун',addr:'дом 58',need:'Привезти продукты на неделю, список продиктует по телефону.',urg:false,st:'work',vol:'Айпери'},
- {id:104,t:now-52*M,name:'Сергей Николаевич',phone:'0555 63-15-40',cat:'inv',pl:'Микрорайон Восток-5',addr:'дом 9, кв. 4',need:'Плохо видит, нужна помощь с оплатой коммунальных счетов.',urg:false,st:'new'},
- {id:105,t:now-80*M,name:'Айгуль эже',phone:'0555 28-44-19',cat:'pens',pl:'микрорайон Асанбай',addr:'дом 21, кв. 50',need:'Не работает лифт, 7 этаж — поднять воду и продукты.',urg:true,st:'work',vol:'Тимур'},
- {id:106,t:now-110*M,name:'Мария Степановна',phone:'0555 52-60-11',cat:'pens',pl:'Пишпек',addr:'дом 40',need:'Помочь записаться к кардиологу и проводить на приём.',urg:false,st:'new'},
- {id:107,t:now-150*M,name:'Владимир',phone:'0555 90-31-67',cat:'pens',pl:'Ак-Орго',addr:'дом 6',need:'Забрать справку из соцзащиты.',urg:false,st:'done',vol:'Айпери',dt:now-40*M}
+ {id:101,verify:'doc',t:now-4*M,name:'Галина Петровна',phone:'0555 10-22-31',cat:'pens',pl:'6-й микрорайон',addr:'дом 14, кв. 37',need:'Закончились лекарства от давления, рецепт есть. Нужно купить и принести.',urg:true,st:'new'},
+ {id:102,verify:'doc',t:now-18*M,name:'Бакыт',phone:'0555 41-07-88',cat:'inv',pl:'Джал-23 микрорайон',addr:'дом 3, кв. 12',need:'Передвигается на коляске, нужно сопроводить в поликлинику в четверг к 10:00.',urg:false,st:'new'},
+ {id:103,verify:'call',t:now-35*M,name:'Нина Ивановна',phone:'0555 77-90-02',cat:'pens',pl:'Учкун',addr:'дом 58',need:'Привезти продукты на неделю, список продиктует по телефону.',urg:false,st:'work',vol:'Айпери'},
+ {id:104,verify:'none',t:now-52*M,name:'Сергей Николаевич',phone:'0555 63-15-40',cat:'inv',pl:'Микрорайон Восток-5',addr:'дом 9, кв. 4',need:'Плохо видит, нужна помощь с оплатой коммунальных счетов.',urg:false,st:'new'},
+ {id:105,verify:'call',t:now-80*M,name:'Айгуль эже',phone:'0555 28-44-19',cat:'pens',pl:'микрорайон Асанбай',addr:'дом 21, кв. 50',need:'Не работает лифт, 7 этаж — поднять воду и продукты.',urg:true,st:'work',vol:'Тимур'},
+ {id:106,verify:'doc',t:now-110*M,name:'Мария Степановна',phone:'0555 52-60-11',cat:'pens',pl:'Пишпек',addr:'дом 40',need:'Помочь записаться к кардиологу и проводить на приём.',urg:false,st:'new'},
+ {id:107,verify:'call',t:now-150*M,name:'Владимир',phone:'0555 90-31-67',cat:'pens',pl:'Ак-Орго',addr:'дом 6',need:'Забрать справку из соцзащиты.',urg:false,st:'done',vol:'Айпери',dt:now-40*M}
 ];
 function fix(c){if(c.x==null){const a=(c.pl&&atPlace(c.pl,c.id))||(c.dist&&inDistrict(c.dist,c.id));if(a){c.x=a[0];c.y=a[1];c.ap=c.ap||'pl'}}
   if(!c.dist&&c.x!=null)c.dist=distOf(c.x,c.y)||'sve';return c}
 let calls=(store.get(KEY)||store.get(OLD)||seed).map(fix);
 /* обмен с сервером: формат API ↔ формат страницы */
 const xy=(lat,lon)=>[(lon-PR.mnx)*PR.k,(PR.mxy-lat)*PR.s];
-function fromSrv(s){const c={id:s.id,t:s.created_at,name:s.name,phone:ph(s.phone).display,cat:s.category,dist:s.district,pl:s.place,addr:s.address,need:s.need,urg:s.urgent,st:s.status,vol:s.volunteer||undefined,dt:s.done_at||undefined,ap:s.approx};
+function fromSrv(s){const c={id:s.id,t:s.created_at,name:s.name,phone:ph(s.phone).display,cat:s.category,dist:s.district,pl:s.place,addr:s.address,need:s.need,urg:s.urgent,st:s.status,vol:s.volunteer||undefined,dt:s.done_at||undefined,ap:s.approx,verify:s.verify||'none',thanks:!!s.thanks};
   if(s.lat!=null&&s.lon!=null){[c.x,c.y]=xy(s.lat,s.lon)}return fix(c)}
 const toSrv=c=>{const[lat,lon]=ll(c.x,c.y);return{name:c.name,phone:c.phone,category:c.cat,need:c.need,district:c.dist,place:c.pl||null,address:c.addr||'',urgent:!!c.urg,lat:+lat.toFixed(6),lon:+lon.toFixed(6),approx:c.ap||'pl'}};
 let loading=null;
@@ -65,7 +65,8 @@ const hm=t=>new Date(t).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-dig
 const hhmm=d=>String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
 const ph=p=>{const r=KGPhone.validate(p);return r.valid?r:{display:p,e164:''}};
 const telA=p=>{const r=ph(p);return r.e164?`<a class="tel" href="tel:${r.e164}">${esc(r.display)}</a>`:esc(p)};
-const tags=c=>`<span class="tag ${c.cat=='inv'?'inv':''}">${T('cat')[c.cat]}</span>${c.urg?`<span class="tag urg">${T('urg')}</span>`:''}${c.st=='work'?`<span class="tag">${T('work')}${c.vol?' · '+esc(c.vol):''}</span>`:''}${c.st=='done'?`<span class="tag ok">${T('done')}</span>`:''}`;
+const vTag=c=>c.verify?`<span class="tag v-${c.verify}">${T('v_'+c.verify)}</span>`:'';
+const tags=c=>`${vTag(c)}<span class="tag ${c.cat=='inv'?'inv':''}">${T('cat')[c.cat]}</span>${c.urg?`<span class="tag urg">${T('urg')}</span>`:''}${c.st=='work'?`<span class="tag">${T('work')}${c.vol?' · '+esc(c.vol):''}</span>`:''}${c.st=='done'?`<span class="tag ok">${T('done')}</span>`:''}`;
 let tt;function toast(msg){$('#tMsg').textContent=msg;$('#toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('#toast').hidden=true,6000)}
 
 /* ---------- заглавная: анкета волонтёра ---------- */
@@ -90,7 +91,7 @@ $('#mini').addEventListener('keydown',e=>{const p=e.target.closest('path');if(p&
 $('#rDist').addEventListener('change',drawMini);
 function formTexts(){$('#rfT').textContent=prof?T('formEdit'):T('formNew');$('#rGo').textContent=prof?T('goEdit'):T('goNew');$('#rDel').textContent=delArm?T('delSure'):T('del')}
 function fillForm(){const p=prof;$('#already').hidden=!p;$('#rDel').hidden=!p;delArm=false;
-  if(p){$('#alName').textContent=p.name;$('#rName').value=p.name;$('#rPhone').value=ph(p.phone).display;$('#rOk').checked=true;rdays=p.days.map(d=>({...d}))}else rdays=blankDays();
+  if(p){$('#alName').textContent=p.name;$('#rName').value=p.name;$('#rPhone').value=ph(p.phone).display;$('#rOk').checked=true;$('#rAdult').checked=true;$('#rTeam').value=p.team||'';rdays=p.days.map(d=>({...d}))}else rdays=blankDays();
   drawChips();if(p){document.querySelectorAll('[name=rd]').forEach(x=>x.checked=p.dists.includes(x.value));document.querySelectorAll('[name=rh]').forEach(x=>x.checked=p.help.includes(x.value))}
   drawDays();drawMini();formTexts();phoneHint(false)}
 function phoneHint(final){const el=$('#rPhone'),v=el.value,r=KGPhone.validate(v),h=$('#phHint');
@@ -105,27 +106,27 @@ const showErr=(msg,focus)=>{$('#rErr').hidden=!msg;$('#rErr').textContent=msg||'
 let sending=false;
 $('#rf').onsubmit=async e=>{e.preventDefault();if(sending)return;
   const name=$('#rName').value.trim(),pr=phoneHint(true),dists=checked('rd'),help=checked('rh'),bad=rdays.find(d=>d.on&&d.from>=d.to);
-  const [err,f]=!name?[T('eName'),'#rName']:!pr.valid?[T('ePh')[pr.error],'#rPhone']:!dists.length?[T('eDist')]:!rdays.some(d=>d.on)?[T('eDays')]:bad?[T('eTime')]:!$('#rOk').checked?[T('eOk'),'#rOk']:[''];
+  const [err,f]=!name?[T('eName'),'#rName']:!pr.valid?[T('ePh')[pr.error],'#rPhone']:!dists.length?[T('eDist')]:!rdays.some(d=>d.on)?[T('eDays')]:bad?[T('eTime')]:!$('#rAdult').checked?[T('eAdult'),'#rAdult']:!$('#rOk').checked?[T('eOk'),'#rOk']:[''];
   showErr(err,f);if(err)return;
-  const days=rdays.map(d=>({...d})),first=!prof;let token=prof?.token||null;
+  const days=rdays.map(d=>({...d})),first=!prof,team=$('#rTeam').value.trim()||null;let token=prof?.token||null,st=prof?.status||null;
   if(API.online){sending=true;const b=$('#rGo'),old=b.textContent;b.textContent=T('sending');b.disabled=true;
-    const body={name,phone:pr.e164,districts:dists,help,days,lang,consent:true};
-    try{if(token){try{await API.req('PUT','/api/volunteers/me',body,token)}catch(x){if(x.status!=401)throw x;token=null}}
-      if(!token)token=(await API.req('POST','/api/volunteers',body)).token}
+    const body={name,phone:pr.e164,districts:dists,help,days,lang,team,adult:true,consent:true};
+    try{if(token){try{st=(await API.req('PUT','/api/volunteers/me',body,token)).status}catch(x){if(x.status!=401)throw x;token=null}}
+      if(!token){const r=await API.req('POST','/api/volunteers',body);token=r.token;st=r.volunteer.status}}
     catch(x){showErr(x.status==422?x.message:T('netErr'),x.field=='phone'?'#rPhone':null);return}
     finally{sending=false;b.disabled=false;b.textContent=old}}
-  prof={name,phone:pr.display,dists,help,days,at:prof?.at||Date.now(),token};store.set(PKEY,prof);me=name;
-  if(first&&dists.length<4)fDist='mine';location.hash='app';route()};
+  prof={name,phone:pr.display,dists,help,days,team,at:prof?.at||Date.now(),token,status:st};store.set(PKEY,prof);me=name;
+  if(first&&dists.length<4)fDist='mine';location.hash=(API.online&&st!='verified')?'me':'app'};
 $('#toApp').onclick=()=>{location.hash='app';route()};
-$('#brand').onclick=()=>{if(!$('#appv').hidden)goHome()};
+$('#brand').onclick=()=>{location.hash='home'};
 
 /* ---------- смена волонтёра ---------- */
 function shift(){if(!prof)return'';const n=new Date(),di=(n.getDay()+6)%7,t=hhmm(n),d=prof.days[di];
   if(d.on&&d.from<=t&&t<d.to)return T('shNow')(d.to);
   if(d.on&&t<d.from)return T('shToday')(d.from);
   for(let i=1;i<=7;i++){const j=(di+i)%7,x=prof.days[j];if(x.on)return T('shNext')(i==1?T('tomorrow'):T('ds')[j],x.from)}return''}
-function drawWho(){$('#who').innerHTML=prof?`<div><span class="nm">${esc(prof.name)}</span><span class="sh">${esc(shift())}</span></div><button type="button" id="toHome">${T('home')}</button>`:'';const b=$('#toHome');if(b)b.onclick=goHome}
-function goHome(){location.hash='register';route()}
+function drawWho(){$('#who').innerHTML=prof?`<div><span class="nm">${esc(prof.name)}</span><span class="sh">${esc(shift())}</span></div><button type="button" id="toHome">${T('prof')}</button>`:'';const b=$('#toHome');if(b)b.onclick=goHome}
+function goHome(){location.hash='me'}
 
 /* ---------- переключение языка ---------- */
 function staticTexts(){document.documentElement.lang=lang;document.title=T('title');
@@ -139,11 +140,17 @@ function staticTexts(){document.documentElement.lang=lang;document.title=T('titl
 function fdOpts(){$('#fd').innerHTML=`<option value="">${T('fdAll')}</option>`+(prof&&prof.dists.length<4?`<option value="mine">${T('mine')}</option>`:'')+Object.keys(DIST).map(k=>`<option value="${k}">${T('dist')(k)}</option>`).join('');$('#fd').value=fDist}
 let afterLang=()=>{};
 function setLang(l){lang=l;store.set(LKEY,l);staticTexts();
-  if($('#appv').hidden){drawChips();drawDays();drawMini();formTexts();if(prof)$('#alName').textContent=prof.name}else afterLang()}
+  if($('#appv').hidden){drawChips();drawDays();drawMini();formTexts();if(prof)$('#alName').textContent=prof.name}else afterLang();PAGES.relang()}
 $('#lang').onclick=e=>{const b=e.target.closest('button');if(b){setLang(b.dataset.l);drawMode();if($('#appv').hidden)phoneHint(false)}};
 staticTexts();
 
 /* ---------- карта Leaflet ---------- */
+/* ---------- общее для страниц из pages.js ---------- */
+window.APP={T,esc,store,toast,ph,telA,PL,DIST,distOf,atPlace,ll,shortP,route,loadCalls,
+  get prof(){return prof},setProf(p){prof=p;me=p?.name||'';if(p)store.set(PKEY,p);else try{localStorage.removeItem(PKEY)}catch(e){}},
+  get lang(){return lang}};
+PAGES.init(window.APP);
+
 if(!window.L){$('#map').textContent=T('mapErr');fillForm();throw new Error('Leaflet не загрузился')}
 const HOME=L.latLngBounds([ll(0,210),ll(1000,1360)]);
 const map=L.map('map',{zoomSnap:.5,minZoom:10,maxZoom:19,maxBounds:HOME.pad(.8)});
@@ -269,7 +276,11 @@ $('#undo').onclick=()=>{const h=hist.pop();if(h){const before=calls;calls=JSON.p
     Promise.all(before.map(c=>{const o=was.get(c.id);if(!o)return API.req('DELETE','/api/calls/'+c.id,null,prof?.token);
       if(o.st!=c.st)return API.req('PATCH','/api/calls/'+c.id,{status:o.st,volunteer:o.vol||null},prof?.token)})).catch(srvErr).finally(loadCalls)}}
   $('#toast').hidden=true};
-function setSt(id,st){const c=calls.find(x=>x.id==id);if(!c)return;
+const canTake=()=>!API.online||prof?.status=='verified';
+function needVerify(){toast(T('needVerify'))}
+/* статус мог смениться: координатор допустил волонтёра с другого устройства */
+async function ensureVerified(){if(canTake())return true;try{const v=await API.req('GET','/api/volunteers/me',null,prof?.token);prof.status=v.status;store.set(PKEY,prof)}catch(e){}return canTake()}
+function setSt(id,st){const c=calls.find(x=>x.id==id);if(!c)return;if(st=='work'&&!canTake()){ensureVerified().then(ok=>ok?setSt(id,st):needVerify());return}
   snap(st=='work'?T('tW')(c.name):st=='done'?T('tD')(c.name):T('tR')(c.name));
   c.st=st;if(st=='work')c.vol=me||T('vol');if(st=='new')delete c.vol;if(st=='done')c.dt=Date.now();save();render();
   if(API.online)API.req('PATCH','/api/calls/'+id,{status:st,volunteer:me||null},prof?.token).catch(srvErr)}
@@ -284,7 +295,7 @@ function sim(){const r=a=>a[Math.floor(Math.random()*a.length)],id=Date.now();ok
   if(ringing)take(true);
   ringing=fix({id,t:Date.now(),name:r(NM),phone:`+996 555 ${100+Math.floor(Math.random()*900)} ${100+Math.floor(Math.random()*900)}`,cat:Math.random()<.6?'pens':'inv',pl:p.n,x:a[0],y:a[1],ap:'pl',addr:'дом '+(1+Math.floor(Math.random()*90))+', кв. '+(1+Math.floor(Math.random()*120)),need:r(ND),urg:Math.random()<.3,st:'new'});
   sel=null;render();flyTo(ringing);$('#inc').scrollIntoView({block:'nearest',behavior:reduce?'auto':'smooth'})}
-function take(asNew){const c=ringing;if(!c)return;ringing=null;snap(asNew?T('tQ'):T('tT'));
+function take(asNew){const c=ringing;if(!c)return;if(!asNew&&!canTake()){ensureVerified().then(ok=>ok?take(asNew):needVerify());return}ringing=null;snap(asNew?T('tQ'):T('tT'));
   if(!asNew){c.st='work';c.vol=me||T('vol')}calls.unshift(c);sel=asNew?null:c.id;save();render();
   if(API.online)(async()=>{try{const s=await API.req('POST','/api/calls',toSrv(c),prof?.token);const tmp=c.id;c.id=s.id;if(sel==tmp)sel=s.id;
     if(!asNew)await API.req('PATCH','/api/calls/'+s.id,{status:'work',volunteer:me||null},prof?.token);render()}catch(e){srvErr(e)}})()}
@@ -303,9 +314,12 @@ $('#fd').onchange=e=>{fDist=e.target.value;fly(fBounds());drawMap();drawList()};
 $('#sim').onclick=sim;
 
 /* ---------- переходы между страницами ---------- */
-function route(){const app=location.hash=='#app'&&!!prof;
-  $('#reg').hidden=app;$('#appv').hidden=!app;document.querySelectorAll('.av').forEach(x=>x.hidden=!app);
-  if(app){fdOpts();drawWho();homeTxt();render();loadCalls();setTimeout(()=>{map.invalidateSize();map.fitBounds(fBounds())},60)}else fillForm();
+const PAGE_IDS=['home','reg','appv','need','me','partners','coord'];
+function route(){const h=location.hash.slice(1);
+  const pg=h=='app'?(prof?'appv':'reg'):(h=='volunteer'||h=='register')?'reg':h=='me'?(prof?'me':'reg'):(h=='need'||h=='coord')?h:(h=='partners'||h=='family')?'partners':'home';
+  PAGE_IDS.forEach(id=>{$('#'+id).hidden=id!=pg});const app=pg=='appv';
+  document.querySelectorAll('.av').forEach(x=>x.hidden=!app);
+  if(app){fdOpts();drawWho();homeTxt();render();loadCalls();setTimeout(()=>{map.invalidateSize();map.fitBounds(fBounds())},60)}else if(pg=='reg')fillForm();else PAGES.show(pg,h);
   window.scrollTo(0,0)}
 addEventListener('hashchange',route);
 route();
@@ -313,6 +327,7 @@ setInterval(()=>{if(!$('#appv').hidden){drawList();drawWho()}},60000);
 /* сервер: проверить связь, загрузить заявки, обновлять каждые 15 секунд */
 function drawMode(){$('#mode').textContent=API.online?T('online'):T('offline')}
 API.detect().then(on=>{drawMode();if(!on)return;loadCalls();
-  if(prof?.token)API.req('GET','/api/volunteers/me',null,prof.token).catch(e=>{if(e.status==401){prof.token=null;store.set(PKEY,prof)}});
+  PAGES.relang();
+  if(prof?.token)API.req('GET','/api/volunteers/me',null,prof.token).then(v=>{prof.status=v.status;prof.team=v.team;store.set(PKEY,prof)}).catch(e=>{if(e.status==401){prof.token=null;store.set(PKEY,prof)}});
   setInterval(()=>{if(!document.hidden&&!$('#appv').hidden)loadCalls()},15000)});
 }

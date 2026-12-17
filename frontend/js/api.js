@@ -10,7 +10,9 @@ const API = (() => {
   async function req(method, path, body, token) {
     const headers = {};
     if (body) headers['Content-Type'] = 'application/json';
-    if (token) headers['X-Volunteer-Token'] = token;
+    // token: строка — токен волонтёра; объект — свои заголовки (X-Recipient-Token, X-Coordinator-Key)
+    if (token && typeof token === 'object') Object.assign(headers, token);
+    else if (token) headers['X-Volunteer-Token'] = token;
     const r = await fetch(base + path, { method, headers, body: body ? JSON.stringify(body) : undefined });
     if (r.status === 204) return null;
     let data = null;

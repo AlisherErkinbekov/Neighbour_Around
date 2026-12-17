@@ -12,3 +12,5 @@ services:
         value: 3.12.7
       - key: SEED_DEMO
         value: "1"
+      - key: COORDINATOR_PASSWORD
+        generateValue: true   # Render сам придумает пароль: посмотрите его в Environment

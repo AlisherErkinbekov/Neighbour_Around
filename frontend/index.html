@@ -7,6 +7,7 @@
 <meta name="description" content="Сайт для волонтёров Бишкека: заявки от пожилых людей и людей с инвалидностью на карте города. Регистрация волонтёра, выбор районов и графика. Русский и кыргызский языки.">
 <meta name="theme-color" content="#e5412d">
 <meta name="api-base" content="">
+<meta name="hotline" content="">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -24,7 +25,13 @@
   <div class="lang" role="group" aria-label="Тил / Язык" id="lang"><button type="button" data-l="ky" lang="ky">Кыргызча</button><button type="button" data-l="ru" lang="ru">Русский</button></div>
 </header>
 
-<section class="reg" id="reg">
+<section class="pg" id="home" hidden></section>
+<section class="pg" id="need" hidden></section>
+<section class="pg" id="me" hidden></section>
+<section class="pg" id="partners" hidden></section>
+<section class="pg" id="coord" hidden></section>
+
+<section class="reg" id="reg" hidden>
   <div class="intro">
     <h2 data-t="h2">Станьте волонтёром — помогайте соседям рядом с домом</h2>
     <p data-t="lead">Пожилые люди и люди с инвалидностью звонят на линию, когда им нужны лекарства, продукты или сопровождение к врачу. Запишитесь, укажите районы и время, когда вы свободны, — и сразу увидите на карте, кому нужна помощь.</p>
@@ -44,6 +51,7 @@
       <label for="rName"><span data-t="rName">Имя и фамилия</span><input id="rName" required autocomplete="name" placeholder="Айпери Токтогулова"></label>
       <label for="rPhone"><span data-t="rPhone">Телефон</span><input id="rPhone" type="tel" inputmode="tel" required autocomplete="tel" placeholder="+996 555 123 456" aria-describedby="phHint"><span class="hint" id="phHint" aria-live="polite"></span></label>
     </div>
+    <label for="rTeam"><span data-t="rTeam">Вуз, школа или команда (необязательно)</span><input id="rTeam" autocomplete="organization" maxlength="80" data-tp="rTeamPh" placeholder="Университет Ала-Тоо"></label>
     <fieldset><legend><span data-t="lgDist">Где удобно помогать</span> <small data-t="lgDistS">— можно нажать на район на карте слева</small></legend><div class="chips" id="rDist"></div></fieldset>
     <fieldset><legend data-t="lgHelp">Чем можете помочь</legend><div class="chips" id="rHelp"></div></fieldset>
     <fieldset><legend data-t="lgWhen">Когда вы свободны</legend>
@@ -51,6 +59,7 @@
       <div class="days" id="days"></div>
       <p class="sumr" id="sumr"></p>
     </fieldset>
+    <label class="chk" for="rAdult"><input id="rAdult" type="checkbox"><span data-t="rAdult">Мне уже есть 18 лет</span></label>
     <label class="chk" for="rOk"><input id="rOk" type="checkbox" required><span data-t="rOk">Согласен(на), что мои имя и телефон увидят координаторы линии</span></label>
     <p class="err" id="rErr" hidden></p>
     <div class="fa"><button class="p" type="submit" id="rGo">Записаться и открыть карту</button><button type="button" class="danger" id="rDel" hidden></button></div>
@@ -87,6 +96,7 @@
 </main>
 <p class="foot"><span data-t="foot"></span> <b id="mode"></b></p>
 </div>
+<footer class="gfoot"><a href="#home" data-t="fHome">Главная</a><a href="#need" data-t="fNeed">Мне нужна помощь</a><a href="#volunteer" data-t="fVol">Стать волонтёром</a><a href="#partners" data-t="fPart">Семьям и партнёрам</a><a href="#coord" data-t="fCoord">Вход для координатора</a></footer>
 <div class="toast" id="toast" hidden role="status"><span id="tMsg"></span><button id="undo" data-t="undo">Отменить</button></div>
 
 <noscript><p class="foot">Для работы сайта включите JavaScript.</p></noscript>
@@ -94,6 +104,9 @@
 <script src="js/geodata.js"></script>
 <script src="js/i18n.js"></script>
 <script src="js/phone.js"></script>
+<script src="js/pin.js"></script>
+<script src="js/i18n-pages.js"></script>
+<script src="js/pages.js"></script>
 <script src="js/api.js"></script>
 <script src="js/app.js"></script>
 </body>

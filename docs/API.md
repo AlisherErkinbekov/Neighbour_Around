@@ -73,3 +73,52 @@
 
 `category`: `pens` — пенсионер, `inv` — человек с инвалидностью.
 Если `lat` и `lon` не указаны, сайт поставит точку по названию микрорайона (`place`) или по району.
+
+## Нуждающиеся
+
+Токен из регистрации передаётся в заголовке `X-Recipient-Token`.
+
+| Метод  | Путь | Что делает |
+|--------|------|------------|
+| POST   | `/api/recipients` | регистрация; с заголовком `X-Coordinator-Key` — сразу «подтверждён звонком» |
+| GET    | `/api/recipients/me` | свой профиль и свои просьбы |
+| DELETE | `/api/recipients/me` | удалить свои данные |
+| POST   | `/api/recipients/me/calls` | новая просьба `{"need": "...", "urgent": true}` (не больше 3 открытых) |
+| POST   | `/api/recipients/me/calls/{id}/thanks` | «спасибо» волонтёру после выполнения |
+
+```json
+{
+  "name": "Галина Петровна", "phone": "0555 10 22 31", "pin": "11203195800045",
+  "disability": null, "doc_photo": "data:image/jpeg;base64,...",
+  "district": "okt", "place": "6-й микрорайон", "address": "дом 14, кв. 37",
+  "trusted_name": "Жанара", "trusted_phone": "0700 77 11 00",
+  "registered_by": "self", "consent": true
+}
+```
+
+## Волонтёры: обучение и проверка
+
+| Метод | Путь | Что делает |
+|-------|------|------------|
+| POST  | `/api/volunteers/me/training` | ответы теста `{"answers": [1,2,0,2,1]}`; 4 из 5 — сдан |
+| POST  | `/api/volunteers/me/photo` | фото документа `{"photo": "data:image/jpeg;base64,..."}` |
+| GET   | `/api/leaderboard` | рейтинг команд и волонтёров |
+| GET   | `/api/stats` | цифры для заглавной |
+
+Статусы волонтёра: `new` → `trained` (тест сдан) → `review` (фото загружено) → `verified` или `rejected`.
+Брать заявки (`PATCH /api/calls/{id}` со `status: "work"`) может только `verified`, иначе ответ **403**.
+
+## Координатор
+
+Пароль — в переменной окружения `COORDINATOR_PASSWORD`, передаётся в заголовке `X-Coordinator-Key`.
+
+| Метод | Путь | Что делает |
+|-------|------|------------|
+| POST  | `/api/coord/login` | проверить пароль `{"password": "..."}` |
+| GET   | `/api/coord/queue` | кто ждёт проверки (с фото), заявки партнёров, сводка |
+| POST  | `/api/coord/recipients/{id}` | `{"decision": "approve", "level": "call"}` или `"doc"`; `{"decision": "reject"}` |
+| POST  | `/api/coord/volunteers/{id}` | `{"decision": "approve"}` или `{"decision": "reject"}` |
+
+## Семьи и партнёры
+
+`POST /api/leads` — `{"kind": "family" | "company" | "gov", "name": "...", "contact": "+7 916 ... или e-mail", "org": "...", "message": "...", "consent": true}`.

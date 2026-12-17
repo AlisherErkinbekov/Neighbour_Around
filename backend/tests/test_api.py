@@ -1,34 +1,6 @@
 import pytest
-from fastapi.testclient import TestClient
 
-DAYS = [{"on": i < 5, "from": "18:00", "to": "21:00"} for i in range(7)]
-VOL = {
-    "name": "Айпери Токтогулова",
-    "phone": "0555 12-34-56",
-    "districts": ["len", "sve"],
-    "help": ["food", "meds"],
-    "days": DAYS,
-    "consent": True,
-}
-
-
-@pytest.fixture()
-def client(tmp_path, monkeypatch):
-    monkeypatch.setenv("DATABASE_PATH", str(tmp_path / "test.db"))
-    from app.main import app
-
-    with TestClient(app) as c:
-        yield c
-
-
-def register(client, **over):
-    r = client.post("/api/volunteers", json={**VOL, **over})
-    assert r.status_code == 201, r.text
-    return r.json()
-
-
-def auth(tok):
-    return {"X-Volunteer-Token": tok}
+from .conftest import COORD, DAYS, PHOTO, VOL, auth, register, verified_volunteer
 
 
 def test_health_and_site(client):
@@ -38,19 +10,25 @@ def test_health_and_site(client):
     assert "<html" in page.text
 
 
-def test_demo_calls_seeded(client):
+def test_demo_data_seeded(client):
     calls = client.get("/api/calls").json()
-    assert len(calls) == 7
-    assert {c["district"] for c in calls} == {"len", "okt", "sve"}
+    assert len(calls) == 19  # 7 текущих + 12 выполненных за прошлые дни
     assert len(client.get("/api/calls?status=open").json()) == 6
+    assert {c["verify"] for c in calls} == {"doc", "call", "none"}
+    board = client.get("/api/leaderboard").json()
+    assert board["teams"][0]["team"] == "Университет Ала-Тоо"
+    assert board["people"][0]["name"] == "Айпери Т."
 
 
 def test_register_normalizes_phone(client):
     data = register(client)
     assert data["volunteer"]["phone"] == "+996555123456"
+    assert data["volunteer"]["status"] == "new"
     me = client.get("/api/volunteers/me", headers=auth(data["token"])).json()
-    assert me["name"] == "Айпери Токтогулова"
+    assert me["team"] == "Университет Ала-Тоо"
     assert me["days"][0] == {"on": True, "from": "18:00", "to": "21:00"}
+    assert me["stats"] == {"done": 0, "active": 0, "thanks": 0, "hours": 0, "level": "novice",
+                           "level_from": 0, "next": "helper", "next_at": 10}
 
 
 @pytest.mark.parametrize(
@@ -61,15 +39,14 @@ def test_register_normalizes_phone(client):
         ({"phone": "0111 123 456"}, "phone"),
         ({"districts": []}, "districts"),
         ({"consent": False}, "consent"),
+        ({"adult": False}, "adult"),
         ({"name": " "}, "name"),
     ],
 )
 def test_register_rejects(client, over, field):
     r = client.post("/api/volunteers", json={**VOL, **over})
     assert r.status_code == 422
-    body = r.json()
-    assert body["field"] == field
-    assert body["error"]
+    assert r.json()["field"] == field and r.json()["error"]
 
 
 def test_register_rejects_bad_schedule(client):
@@ -87,16 +64,34 @@ def test_update_and_delete_profile(client):
     assert client.get("/api/volunteers/me", headers=auth(tok)).status_code == 401
 
 
-def test_take_call_conflict(client):
-    a = register(client, name="Айпери")["token"]
-    b = register(client, name="Тимур", phone="0700 111 222")["token"]
-    cid = next(c["id"] for c in client.get("/api/calls?status=new").json())
+def test_training_test(client):
+    tok = register(client)["token"]
+    r = client.post("/api/volunteers/me/training", json={"answers": [0, 0, 0, 0, 0]}, headers=auth(tok)).json()
+    assert r["passed"] is False and r["score"] == 1 and r["status"] == "new"
+    r = client.post("/api/volunteers/me/training", json={"answers": [1, 2, 0, 2, 0]}, headers=auth(tok)).json()
+    assert r["passed"] is True and r["score"] == 4 and r["status"] == "trained"
+    assert client.post("/api/volunteers/me/photo", json={"photo": "not-a-photo"}, headers=auth(tok)).status_code == 422
+    assert client.post("/api/volunteers/me/photo", json={"photo": PHOTO}, headers=auth(tok)).json()["status"] == "review"
+
+
+def test_unverified_volunteer_cannot_take(client):
+    tok = register(client)["token"]
+    cid = client.get("/api/calls?status=new").json()[0]["id"]
+    r = client.patch(f"/api/calls/{cid}", json={"status": "work"}, headers=auth(tok))
+    assert r.status_code == 403
+
+
+def test_take_call_conflict_and_stats(client):
+    a = verified_volunteer(client, name="Айпери")
+    b = verified_volunteer(client, name="Тимур", phone="0700 111 222")
+    cid = client.get("/api/calls?status=new").json()[0]["id"]
     r = client.patch(f"/api/calls/{cid}", json={"status": "work"}, headers=auth(a))
     assert r.status_code == 200 and r.json()["volunteer"] == "Айпери"
-    r = client.patch(f"/api/calls/{cid}", json={"status": "work"}, headers=auth(b))
-    assert r.status_code == 409
+    assert client.patch(f"/api/calls/{cid}", json={"status": "work"}, headers=auth(b)).status_code == 409
     r = client.patch(f"/api/calls/{cid}", json={"status": "done"}, headers=auth(a))
     assert r.json()["status"] == "done" and r.json()["done_at"]
+    stats = client.get("/api/volunteers/me", headers=auth(a)).json()["stats"]
+    assert stats["done"] == 1 and stats["hours"] == 1
 
 
 def test_calls_need_auth(client):
@@ -111,7 +106,7 @@ def test_create_call_validates_phone(client):
     assert r.status_code == 201 and r.json()["phone"] == "+996555102231"
     r = client.post("/api/calls", json={**call, "phone": "12345"}, headers=auth(tok))
     assert r.status_code == 422 and r.json()["field"] == "phone"
-    cid = client.post("/api/calls", json=call, headers=auth(tok)).json()["id"]
+    cid = client.post("/api/calls", json=call, headers=COORD).json()["id"]
     assert client.delete(f"/api/calls/{cid}", headers=auth(tok)).status_code == 204
 
 
