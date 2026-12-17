@@ -60,7 +60,7 @@ class VolunteerIn(BaseModel):
     districts: list[District] = Field(min_length=1)
     help: list[Help] = []
     days: list[Day] = Field(min_length=7, max_length=7)
-    lang: Literal["ru", "ky"] = "ru"
+    lang: Literal["ru", "ky", "en"] = "ru"
     team: str | None = Field(None, max_length=80)
     adult: bool = True
     password: str | None = Field(None, max_length=100)

@@ -22,7 +22,7 @@ const PAGES = (() => {
   const setRT = t => t ? A.store.set(RKEY, { token: t }) : (() => { try { localStorage.removeItem(RKEY) } catch (e) {} })();
   const RH = t => ({ 'X-Recipient-Token': t });
   const CH = () => ({ 'X-Coordinator-Key': coordKey });
-  const when = t => new Date(t).toLocaleString(A.lang == 'ky' ? 'ky-KG' : 'ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const when = t => new Date(t).toLocaleString(A.LOC(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   const ico = d => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
   const ICONS = {
     need: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z"/>',
@@ -81,6 +81,7 @@ const PAGES = (() => {
   function nav() {
     const box = $('#topnav'); if (!box) return;
     const t = L('nav'), p = A.prof, rt = getRT(), h = location.hash.slice(1) || 'home';
+    box.setAttribute('aria-label', t.menu);
     const on = (...ks) => ks.includes(h) ? ' aria-current="page"' : '';
     const a = (href, label, ks) => `<a href="#${href}"${on(...ks)}>${label}</a>`;
     box.innerHTML = [
@@ -429,7 +430,7 @@ const PAGES = (() => {
           <p class="ctitle">${m.certT}</p><p class="cname">${esc(p.name)}</p>
           <p class="cbody">${m.certBody(esc(p.name.split(' ')[0]), s.hours, s.done)}</p>
           <p class="clevel">${lv[s.level]}${p.team ? ' · ' + esc(p.team) : ''}</p>
-          <div class="csign"><span>${new Date().toLocaleDateString(A.lang == 'ky' ? 'ky-KG' : 'ru-RU')}</span><span>${m.certSign}</span></div>
+          <div class="csign"><span>${new Date().toLocaleDateString(A.LOC())}</span><span>${m.certSign}</span></div>
         </div>
         <div class="fa noprint"><button type="button" class="p" id="certPrint">${m.print}</button><button type="button" id="certClose">${m.close}</button></div>
       </div>`;

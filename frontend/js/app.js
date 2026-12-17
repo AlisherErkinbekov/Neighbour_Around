@@ -11,8 +11,9 @@ const M=60000,now=Date.now(),UNIT_M=21.2;
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ---------- языки: русский и кыргызский ---------- */
-let lang=store.get(LKEY)||'ru';
-const T=k=>I[lang][k];
+let lang=store.get(LKEY);if(!I[lang])lang='ru';
+const T=k=>I[lang][k]??I.ru[k];
+const LOC=()=>({ru:'ru-RU',ky:'ky-KG',en:'en-GB'})[lang];
 
 /* ---------- геоданные ---------- */
 const nums=s=>{const a=s.split(' ').map(Number),p=[];for(let i=0;i<a.length;i+=2)p.push([a[i],a[i+1]]);return p};
@@ -60,14 +61,14 @@ let prof=store.get(PKEY),me=prof?.name||'';
 const save=()=>{if(!API.online)store.set(KEY,calls)};
 const inF=c=>!fDist||(fDist=='mine'?(prof?.dists||[]).includes(c.dist):c.dist==fDist);
 const fLabel=()=>fDist=='mine'?T('mine'):fDist?T('dist')(fDist):'';
-const ago=t=>{const s=Math.round((Date.now()-t)/M);if(s<1)return T('ago0');if(s<60)return T('agoM')(s);const h=Math.floor(s/60);if(h<24)return T('agoH')(h);return new Date(t).toLocaleDateString('ru-RU')};
-const hm=t=>new Date(t).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
+const ago=t=>{const s=Math.round((Date.now()-t)/M);if(s<1)return T('ago0');if(s<60)return T('agoM')(s);const h=Math.floor(s/60);if(h<24)return T('agoH')(h);return new Date(t).toLocaleDateString(LOC())};
+const hm=t=>new Date(t).toLocaleTimeString(LOC(),{hour:'2-digit',minute:'2-digit'});
 const hhmm=d=>String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
 const ph=p=>{const r=KGPhone.validate(p);return r.valid?r:{display:p,e164:''}};
 const telA=p=>{const r=ph(p);return r.e164?`<a class="tel" href="tel:${r.e164}">${esc(r.display)}</a>`:esc(p)};
 const vTag=c=>c.verify?`<span class="tag v-${c.verify}">${T('v_'+c.verify)}</span>`:'';
 const tags=c=>`${vTag(c)}<span class="tag ${c.cat=='inv'?'inv':''}">${T('cat')[c.cat]}</span>${c.urg?`<span class="tag urg">${T('urg')}</span>`:''}${c.st=='work'?`<span class="tag">${T('work')}${c.vol?' · '+esc(c.vol):''}</span>`:''}${c.st=='done'?`<span class="tag ok">${T('done')}</span>`:''}`;
-let tt;function toast(msg){$('#tMsg').textContent=msg;$('#toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('#toast').hidden=true,6000)}
+let tt;function toast(msg,canUndo=false){$('#tMsg').textContent=msg;$('#undo').hidden=!canUndo;$('#toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('#toast').hidden=true,6000)}
 
 /* ---------- заглавная: анкета волонтёра ---------- */
 const blankDays=()=>Array.from({length:7},()=>({on:false,from:'18:00',to:'21:00'}));
@@ -148,7 +149,7 @@ staticTexts();
 /* ---------- общее для страниц из pages.js ---------- */
 window.APP={T,esc,store,toast,ph,telA,PL,DIST,distOf,atPlace,ll,shortP,route,loadCalls,
   resetForm(){$('#rf').reset();rdays=blankDays();delArm=false},get prof(){return prof},setProf(p){prof=p;me=p?.name||'';if(p)store.set(PKEY,p);else try{localStorage.removeItem(PKEY)}catch(e){}},
-  get lang(){return lang}};
+  get lang(){return lang},LOC};
 PAGES.init(window.APP);
 
 if(!window.L){$('#map').textContent=T('mapErr');fillForm();throw new Error('Leaflet не загрузился')}
@@ -270,7 +271,7 @@ const render=()=>{drawMap();drawInc();drawList()};
 afterLang=()=>{homeTxt();drawWho();render();map.closePopup()};
 
 /* ---------- действия ---------- */
-const snap=msg=>{hist.push(JSON.stringify(calls));if(hist.length>30)hist.shift();toast(msg)};
+const snap=msg=>{hist.push(JSON.stringify(calls));if(hist.length>30)hist.shift();toast(msg,true)};
 $('#undo').onclick=()=>{const h=hist.pop();if(h){const before=calls;calls=JSON.parse(h);save();ringing=null;render();
   if(API.online){const was=new Map(calls.map(c=>[c.id,c]));
     Promise.all(before.map(c=>{const o=was.get(c.id);if(!o)return API.req('DELETE','/api/calls/'+c.id,null,prof?.token);
