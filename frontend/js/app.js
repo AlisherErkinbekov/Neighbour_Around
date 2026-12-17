@@ -315,7 +315,7 @@ $('#sim').onclick=sim;
 
 /* ---------- переходы между страницами ---------- */
 const PAGE_IDS=['home','reg','appv','need','me','partners','coord'];
-function route(){const h=location.hash.slice(1);
+function route(){const h=location.hash.slice(1);PAGES.mark();
   const pg=h=='app'?(prof?'appv':'reg'):(h=='volunteer'||h=='register')?'reg':h=='me'?(prof?'me':'reg'):(h=='need'||h=='coord')?h:(h=='partners'||h=='family')?'partners':'home';
   PAGE_IDS.forEach(id=>{$('#'+id).hidden=id!=pg});const app=pg=='appv';
   document.querySelectorAll('.av').forEach(x=>x.hidden=!app);

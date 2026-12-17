@@ -63,6 +63,19 @@ if origins:
     app.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=["*"], allow_headers=["*"])
 
 
+@app.middleware("http")
+async def no_stale_files(request: Request, call_next):
+    """Браузер должен перепроверять файлы сайта при каждом открытии.
+    Иначе после деплоя Chrome показывает новую страницу со старыми стилями и скриптами из кэша.
+    Файл не скачивается заново, если не менялся: браузер получает короткий ответ 304."""
+    response = await call_next(request)
+    if not request.url.path.startswith("/api/"):
+        response.headers["Cache-Control"] = "no-cache"
+    else:
+        response.headers["Cache-Control"] = "no-store"
+    return response
+
+
 @app.exception_handler(RequestValidationError)
 async def validation_error(_: Request, exc: RequestValidationError):
     """Понятные ошибки вместо технического списка: {"error": "...", "field": "phone"}."""

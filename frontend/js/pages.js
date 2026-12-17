@@ -70,28 +70,86 @@ const PAGES = (() => {
     return check;
   }
 
-  /* ================= заглавная ================= */
+  /* ================= заглавная =================
+     Как во ВКонтакте: слева — о проекте, справа — карточка регистрации.
+     Пока человек не зарегистрирован, карта заявок и нижнее меню скрыты. */
+  let pre = null;   // имя и телефон из карточки — подставляются в анкету
+  const guest = () => !A.prof && !getRT() && !coordKey;
+  function mark() { document.body.classList.toggle('guest', guest()) }
+
   function home() {
-    const h = L('hm'), el = $('#home'), p = A.prof;
-    const role = (href, icon, t, s, cls) => `<a class="role ${cls || ''}" href="#${href}">${ico(ICONS[icon])}<span><b>${t}</b><small>${s}</small></span></a>`;
-    el.innerHTML = `<div class="hero">
-      <h2>${h.h}</h2><p class="lead">${h.lead}</p>
-      <div class="tiles" id="hmStats" hidden></div></div>
-      <h3 class="sec">${h.who}</h3>
-      <div class="roles">
-        ${role('need', 'need', getRT() ? h.myNeed : h.r1, h.r1s, 'main')}
-        ${role('family', 'family', h.r2, h.r2s)}
-        ${role(p ? 'me' : 'volunteer', 'vol', p ? h.myVol : h.r3, h.r3s)}
-        ${role('partners', 'org', h.r4, h.r4s)}
+    const h = L('hm'), el = $('#home'), p = A.prof, rt = getRT();
+    const feat = [h.f1, h.f2, h.f3].map(x => `<li>${ico('<path d="M5 12.5l4.5 4.5L19 7.5"/>')}<span>${x}</span></li>`).join('');
+    const roles = [['vol', 'vol', h.r3, h.r3s], ['need', 'need', h.r1, h.r1s], ['family', 'family', h.r2, h.r2s], ['partners', 'org', h.r4, h.r4s]];
+    const card = (p || rt) ? `<div class="authc">
+        <h3>${h.welcome(esc((p?.name || A.store.get(RKEY)?.name || '').split(' ')[0]))}</h3>
+        <p class="sub">${h.back}</p>
+        <div class="fa col">
+          ${p ? `<a class="btnlike p" href="#app">${h.toMap}</a><a class="btnlike" href="#me">${h.toMe}</a>` : ''}
+          ${rt ? `<a class="btnlike ${p ? '' : 'p'}" href="#need">${h.toNeed}</a>` : ''}
+        </div></div>`
+      : keepCard(h, roles);
+    el.innerHTML = `<div class="auth">
+      <div class="authl">
+        <h2>${h.h}</h2><p class="lead">${h.lead}</p>
+        <ul class="feat">${feat}</ul>
+        <div class="tiles" id="hmStats" hidden></div>
+        ${hot() ? `<p class="hot">${h.hot(`<a href="tel:${esc(hot().replace(/[^\d+]/g, ''))}">${esc(hot())}</a>`)}</p>` : ''}
       </div>
-      ${hot() ? `<p class="hot">${h.hot(`<a href="tel:${esc(hot().replace(/[^\d+]/g, ''))}">${esc(hot())}</a>`)}</p>` : ''}
-      <h3 class="sec">${h.howT}</h3>
-      <ol class="steps3"><li>${h.s1}</li><li>${h.s2}</li><li>${h.s3}</li></ol>`;
+      ${card}
+    </div>
+    <h3 class="sec">${h.howT}</h3>
+    <ol class="steps3"><li>${h.s1}</li><li>${h.s2}</li><li>${h.s3}</li></ol>`;
+    if (!p && !rt) bindCard(h);
     if (API.online) API.req('GET', '/api/stats').then(s => {
       const box = $('#hmStats'); if (!box) return;
       box.innerHTML = [[s.open, h.open], [s.done, h.done], [s.volunteers, h.vols]].map(([n, t]) => `<div class="tile"><b>${n}</b><span>${t}</span></div>`).join('');
       box.hidden = false;
     }).catch(() => {});
+  }
+
+  function keepCard(h, roles) {
+    const sel = $('#home [name=hr]:checked')?.value || 'vol';
+    return `<form class="authc" id="hf" novalidate>
+      <h3>${h.regT}</h3><p class="sub">${h.regS}</p>
+      <fieldset class="rolepick"><legend>${h.who}</legend>
+        ${roles.map(([v, i, t, s]) => `<label class="rp"><input type="radio" name="hr" value="${v}" ${v == sel ? 'checked' : ''}>${ico(ICONS[i])}<span><b>${t}</b><small>${s}</small></span></label>`).join('')}
+      </fieldset>
+      <div id="hfWho">
+        <label for="hName"><span>${h.name}</span><input id="hName" autocomplete="name" maxlength="80" placeholder="${h.namePh}"></label>
+        <label for="hPhone"><span>${h.phone}</span><input id="hPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+996 555 123 456"><span class="hint" id="hPhHint"></span></label>
+      </div>
+      <p class="err" id="hErr" hidden></p>
+      <button class="p wide" type="submit" id="hGo">${h.go}</button>
+      <p class="sub small">${h.small}</p>
+      <p class="sub small links"><a href="#partners">${L('fPart')}</a> · <a href="#coord">${L('fCoord')}</a></p>
+    </form>`;
+  }
+
+  function bindCard(h) {
+    const form = $('#hf'), phone = phoneField($('#hPhone'), $('#hPhHint'), true);
+    if (pre) { $('#hName').value = pre.name || ''; $('#hPhone').value = pre.phoneRaw || '' }
+    const sync = () => {
+      const v = form.querySelector('[name=hr]:checked').value, people = v == 'vol' || v == 'need';
+      $('#hfWho').hidden = !people;
+      $('#hGo').textContent = v == 'family' ? h.goFam : v == 'partners' ? h.goPart : h.go;
+    };
+    form.addEventListener('change', e => { if (e.target.name == 'hr') sync() }); sync();
+    form.onsubmit = e => {
+      e.preventDefault();
+      const v = form.querySelector('[name=hr]:checked').value;
+      if (v == 'family' || v == 'partners') { location.hash = v; return }
+      const name = $('#hName').value.trim(), r = phone(true);
+      const m = name.length < 2 ? h.eName : !r.valid ? A.T('ePh')[r.error] : '';
+      $('#hErr').hidden = !m; $('#hErr').textContent = m;
+      if (m) { (name.length < 2 ? $('#hName') : $('#hPhone')).focus(); return }
+      pre = { name, phone: r.e164, phoneRaw: $('#hPhone').value };
+      if (v == 'vol') {
+        $('#rName').value = name; $('#rPhone').value = r.display;
+        location.hash = 'volunteer';
+        setTimeout(() => { $('#rPhone').dispatchEvent(new Event('blur')); $('#rName').closest('form')?.querySelector('[name=rd]')?.focus() }, 50);
+      } else location.hash = 'need';
+    };
   }
 
   /* ================= нуждающиеся ================= */
@@ -101,7 +159,9 @@ const PAGES = (() => {
     const tok = coordKey ? opRec : getRT();
     if (tok) return cabinet(tok);
     keepInputs(el, () => needForm(el, n));
+    if (pre && !$('#nName').value) { $('#nName').value = pre.name; $('#nPhone').value = pre.phoneRaw }
     bindNeedForm(n);
+    if ($('#nPhone').value) $('#nPhone').dispatchEvent(new Event('blur'));
   }
 
   function needForm(el, n) {
@@ -183,7 +243,7 @@ const PAGES = (() => {
       try {
         const r = await API.req('POST', '/api/recipients', body, coordKey ? CH() : null);
         nPhoto = null;
-        if (coordKey) opRec = r.token; else setRT(r.token);
+        if (coordKey) opRec = r.token; else A.store.set(RKEY, { token: r.token, name: body.name });
         window.scrollTo(0, 0); need();
       } catch (x) { err(x.status == 422 ? x.message : A.T('netErr')); b.disabled = false; b.textContent = n.go }
     };
@@ -436,7 +496,8 @@ const PAGES = (() => {
   const PAGES_MAP = { home, need, me, partners, coord };
   return {
     init(a) { A = a },
-    show(pg, arg) { cur = pg; curArg = arg || ''; delArm = false; PAGES_MAP[pg]?.(curArg) },
+    mark,
+    show(pg, arg) { cur = pg; mark(); curArg = arg || ''; delArm = false; PAGES_MAP[pg]?.(curArg) },
     relang() { if (cur && $('#' + cur) && !$('#' + cur).hidden) PAGES_MAP[cur]?.(curArg) },
   };
 })();

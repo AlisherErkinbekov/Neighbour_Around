@@ -346,3 +346,30 @@ textarea{width:100%}
   .qgrid{grid-template-columns:minmax(0,1fr)}
 }
 .pk{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+
+/* ===== заглавная-регистрация (как во ВКонтакте) ===== */
+body.guest .gfoot{display:none}
+.auth{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(320px,440px);gap:clamp(20px,4vw,56px);align-items:start}
+.authl{display:grid;gap:16px;padding-top:clamp(0px,2vw,24px)}
+.authl h2{font-size:clamp(32px,4.6vw,56px)}
+.feat{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.feat li{display:flex;gap:10px;align-items:flex-start;font-size:16px}
+.feat .ico{width:22px;height:22px;color:var(--ok);margin-top:1px}
+.authc{grid-template-columns:minmax(0,1fr);border:1.5px solid var(--line);border-radius:20px;background:var(--card);padding:clamp(18px,2.6vw,28px);display:grid;gap:14px;box-shadow:0 10px 40px -18px rgba(0,0,0,.35)}
+.authc h3{font-size:24px}
+.authc .small{font-size:13px}
+.authc .links a{color:var(--mute)}
+.authc label{display:grid;gap:6px}
+#hfWho{display:grid;gap:12px}
+#hfWho[hidden]{display:none}
+.rolepick{border:0;padding:0;margin:0;display:grid;gap:8px}
+.rolepick legend{font-weight:700;margin-bottom:8px;padding:0}
+.rp{display:flex!important;flex-direction:row;gap:12px;align-items:center;border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;cursor:pointer}
+.rp{position:relative}.rp input{position:absolute;left:12px;top:12px;width:1px;height:1px;min-height:0;opacity:0;pointer-events:none}
+.rp .ico{width:24px;height:24px;color:var(--acc)}
+.rp b{display:block;font-size:16px}.rp small{display:block;font-size:13px;color:var(--mute)}
+.rp:has(input:checked){border-color:var(--acc);background:color-mix(in srgb,var(--acc) 10%,var(--card))}
+.rp:has(input:focus-visible){outline:3px solid var(--acc);outline-offset:2px}
+button.wide{width:100%;min-height:50px;font-size:17px}
+.fa.col{flex-direction:column;align-items:stretch}
+@media(max-width:900px){.auth{grid-template-columns:minmax(0,1fr)}.authl .tiles,.authl .feat{display:none}.authl{gap:10px}}
