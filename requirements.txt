@@ -1,0 +1,9 @@
+# Зависимости сервера «Звонки волонтёрам».
+# Установка:  pip install -r requirements.txt
+# Запуск:     uvicorn app.main:app --app-dir backend --reload
+#
+# Версии закреплены: именно с ними проходят все тесты (Python 3.12).
+fastapi==0.168.1
+pydantic==2.14.4
+starlette==1.10.0
+uvicorn[standard]==0.57.0
