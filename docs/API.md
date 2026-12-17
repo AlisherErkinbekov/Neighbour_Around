@@ -122,3 +122,12 @@
 ## Семьи и партнёры
 
 `POST /api/leads` — `{"kind": "family" | "company" | "gov", "name": "...", "contact": "+7 916 ... или e-mail", "org": "...", "message": "...", "consent": true}`.
+
+## Вход
+
+`POST /api/login` — `{"phone": "0555 12 34 56", "password": "..."}` → `{"role": "volunteer", "token", "volunteer"}`
+или `{"role": "recipient", "token", "recipient"}`. Неверный пароль — **401**, после 5 ошибок за 10 минут — **429**.
+
+Пароль (`password`, минимум 6 символов) обязателен в `POST /api/volunteers` и `POST /api/recipients`
+(кроме регистрации координатором). Сменить: `PUT /api/volunteers/me` с полем `password`
+или `POST /api/recipients/me/password`. Выход — просто удалить токен в браузере.

@@ -11,6 +11,7 @@ REC = {
     "address": "дом 14, кв. 37",
     "lat": 42.825,
     "lon": 74.625,
+    "password": "babushka1",
     "consent": True,
 }
 RT = lambda tok: {"X-Recipient-Token": tok}  # noqa: E731

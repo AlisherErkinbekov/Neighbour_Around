@@ -9,6 +9,7 @@ VOL = {
     "help": ["food", "meds"],
     "days": DAYS,
     "team": "Университет Ала-Тоо",
+    "password": "secret123",
     "consent": True,
 }
 COORD = {"X-Coordinator-Key": "test-coord"}
@@ -19,8 +20,10 @@ PHOTO = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ=="
 def client(tmp_path, monkeypatch):
     monkeypatch.setenv("DATABASE_PATH", str(tmp_path / "test.db"))
     monkeypatch.setenv("COORDINATOR_PASSWORD", "test-coord")
+    from app.auth import reset_fails
     from app.main import app
 
+    reset_fails()
     with TestClient(app) as c:
         yield c
 

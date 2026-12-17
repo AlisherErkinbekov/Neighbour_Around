@@ -75,7 +75,77 @@ const PAGES = (() => {
      Пока человек не зарегистрирован, карта заявок и нижнее меню скрыты. */
   let pre = null;   // имя и телефон из карточки — подставляются в анкету
   const guest = () => !A.prof && !getRT() && !coordKey;
-  function mark() { document.body.classList.toggle('guest', guest()) }
+  function mark() { document.body.classList.toggle('guest', guest()); nav() }
+
+  /* ---------- меню в красной шапке ---------- */
+  function nav() {
+    const box = $('#topnav'); if (!box) return;
+    const t = L('nav'), p = A.prof, rt = getRT(), h = location.hash.slice(1) || 'home';
+    const on = (...ks) => ks.includes(h) ? ' aria-current="page"' : '';
+    const a = (href, label, ks) => `<a href="#${href}"${on(...ks)}>${label}</a>`;
+    box.innerHTML = [
+      a('home', t.home, ['home', '']),
+      p ? a('app', t.map, ['app']) : '',
+      p ? a('me', t.prof, ['me', 'volunteer']) : '',
+      rt ? a('need', t.need, ['need']) : '',
+      a('partners', t.part, ['partners', 'family']),
+      coordKey ? a('coord', t.coord, ['coord']) : '',
+      (p || rt) ? `<button type="button" class="out" id="navOut">${t.logout}</button>` : `<a class="in" href="#login"${on('login')}>${t.login}</a>`,
+    ].join('');
+    const out = $('#navOut'); if (out) out.onclick = logout;
+  }
+
+  function logout() {
+    const t = L('nav'), p = A.prof, r = A.store.get(RKEY);
+    const noPw = (p && p.has_pw === false) || (r && r.has_pw === false);
+    if (noPw && !confirm(t.noPw)) return;
+    A.setProf(null); setRT(null); A.resetForm();
+    coordKey = null; coordDemo = false; opRec = null; pre = null; nPhoto = null;
+    ss.set('vol-coord', null); ss.set('vol-coord-demo', null);
+    A.toast(t.bye);
+    if (location.hash == '#home') A.route(); else location.hash = 'home';
+  }
+
+  /* ---------- вход по телефону и паролю ---------- */
+  function login() {
+    const el = $('#login'), t = L('lg');
+    if (!API.online) { el.innerHTML = `<div class="narrow"><h2>${t.h}</h2><p class="lead">${L('nd').off}</p></div>`; return }
+    keepInputs(el, () => {
+      el.innerHTML = `<div class="narrow slim"><form class="authc" id="lgF" novalidate>
+        <h3>${t.h}</h3><p class="sub">${t.lead}</p>
+        <label for="lgPhone"><span>${L('hm').phone}</span><input id="lgPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+996 555 123 456"><span class="hint" id="lgHint"></span></label>
+        <label for="lgPw"><span>${t.pw}</span><input id="lgPw" type="password" autocomplete="current-password" maxlength="100"></label>
+        <p class="err" id="lgErr" hidden></p>
+        <button class="p wide" type="submit" id="lgGo">${t.go}</button>
+        <p class="sub small">${t.none} <a href="#home">${t.reg}</a></p>
+        <p class="sub small">${t.forgot}</p>
+      </form></div>`;
+    });
+    const phone = phoneField($('#lgPhone'), $('#lgHint'), true);
+    const err = m => { $('#lgErr').hidden = !m; $('#lgErr').textContent = m || '' };
+    $('#lgF').onsubmit = async e => {
+      e.preventDefault();
+      const r = phone(true), pw = $('#lgPw').value;
+      if (!r.valid) { err(A.T('ePh')[r.error]); $('#lgPhone').focus(); return }
+      if (!pw) { err(t.ePw); $('#lgPw').focus(); return }
+      err(''); const b = $('#lgGo'); b.disabled = true;
+      try {
+        const x = await API.req('POST', '/api/login', { phone: r.e164, password: pw });
+        $('#lgPw').value = '';
+        if (x.role == 'volunteer') {
+          const v = x.volunteer;
+          A.setProf({ name: v.name, phone: KGPhone.validate(v.phone).display, dists: v.districts, help: v.help, days: v.days,
+            team: v.team, at: v.created_at, token: x.token, status: v.status, has_pw: true });
+          A.toast(t.hi(esc(v.name.split(' ')[0])));
+          location.hash = v.status == 'verified' ? 'app' : 'me';
+        } else {
+          A.store.set(RKEY, { token: x.token, name: x.recipient.name, has_pw: true });
+          A.toast(t.hi(esc(x.recipient.name.split(' ')[0])));
+          location.hash = 'need';
+        }
+      } catch (x) { err(x.status == 401 ? t.bad : x.status == 429 || x.status == 422 ? x.message : A.T('netErr')); b.disabled = false }
+    };
+  }
 
   function home() {
     const h = L('hm'), el = $('#home'), p = A.prof, rt = getRT();
@@ -121,7 +191,7 @@ const PAGES = (() => {
       </div>
       <p class="err" id="hErr" hidden></p>
       <button class="p wide" type="submit" id="hGo">${h.go}</button>
-      <p class="sub small">${h.small}</p>
+      <p class="haveacc">${L('lg').have} <a href="#login">${L('nav').login}</a></p>
       <p class="sub small links"><a href="#partners">${L('fPart')}</a> · <a href="#coord">${L('fCoord')}</a></p>
     </form>`;
   }
@@ -174,6 +244,7 @@ const PAGES = (() => {
           <div class="chips">${radio('nBy', 'self', n.self, '', true)}${radio('nBy', 'relative', n.rel)}</div>
           <label for="nName"><span>${n.name}</span><input id="nName" autocomplete="name" maxlength="80" placeholder="${n.namePh}"></label>
           <label for="nPhone"><span>${n.phone}</span><input id="nPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+996 555 123 456"><span class="hint" id="nPhHint"></span></label>
+          ${coordKey ? '' : `<label for="nPw"><span>${n.pw}</span><input id="nPw" type="password" autocomplete="new-password" maxlength="100"><span class="hint">${n.pwHint}</span></label>`}
         </fieldset>
         <fieldset><legend>${n.s2}</legend>
           <label for="nPin"><span>${n.pin}</span><input id="nPin" inputmode="numeric" autocomplete="off" maxlength="20" placeholder="${n.pinPh}"><span class="hint" id="nPinHint">${n.pinHint}</span></label>
@@ -231,19 +302,20 @@ const PAGES = (() => {
       const tname = $('#nTName').value.trim(), tp = tphone(true);
       const [m, f] = !name ? [n.eName, '#nName'] : !ph.valid ? [A.T('ePh')[ph.error], '#nPhone'] : !pr.valid ? [n.pinE[pr.error], '#nPin']
         : (!pr.pensioner && !dis) ? [n.eNotEl] : !dist ? [n.eDist] : !tp.valid ? [A.T('ePh')[tp.error], '#nTPhone']
-        : (by == 'relative' && (!tname || !tp.e164)) ? [n.eTrust, '#nTName'] : !$('#nOk').checked ? [n.eOk, '#nOk'] : [''];
+        : (by == 'relative' && (!tname || !tp.e164)) ? [n.eTrust, '#nTName'] : (!coordKey && $('#nPw').value.length < 6) ? [n.ePw, '#nPw'] : !$('#nOk').checked ? [n.eOk, '#nOk'] : [''];
       err(m, f); if (m) return;
       const place = $('#nPlace').value.trim();
       const xy = (place && A.atPlace(place, Date.now() % 100000)) || [A.DIST[dist].x, A.DIST[dist].y];
       const [lat, lon] = A.ll(xy[0], xy[1]);
       const body = { name, phone: ph.e164, pin: $('#nPin').value, disability: dis || null, doc_photo: nPhoto, district: dist, place: place || null,
         address: $('#nAddr').value.trim(), lat: +lat.toFixed(6), lon: +lon.toFixed(6), trusted_name: tname || null, trusted_phone: tp.e164 || null,
-        registered_by: by, consent: true };
+        registered_by: by, password: coordKey ? null : $('#nPw').value, consent: true };
       const b = $('#nGo'); b.disabled = true; b.textContent = n.sending;
       try {
         const r = await API.req('POST', '/api/recipients', body, coordKey ? CH() : null);
         nPhoto = null;
-        if (coordKey) opRec = r.token; else A.store.set(RKEY, { token: r.token, name: body.name });
+        if (coordKey) opRec = r.token; else A.store.set(RKEY, { token: r.token, name: body.name, has_pw: true });
+        mark();
         window.scrollTo(0, 0); need();
       } catch (x) { err(x.status == 422 ? x.message : A.T('netErr')); b.disabled = false; b.textContent = n.go }
     };
@@ -254,6 +326,7 @@ const PAGES = (() => {
     let me;
     try { me = await API.req('GET', '/api/recipients/me', null, RH(tok)) }
     catch (e) { if (e.status == 401) { if (coordKey) opRec = null; else setRT(null); return need() } el.innerHTML = `<div class="narrow"><p class="err">${A.T('netErr')}</p></div>`; return }
+    if (!opRec) { const r = A.store.get(RKEY); if (r && r.has_pw !== me.has_pw) { A.store.set(RKEY, { ...r, name: me.name, has_pw: me.has_pw }); nav() } }
     const vt = `<span class="tag v-${me.verify}">${A.T('v_' + me.verify)}</span>`;
     const item = c => `<li class="call ${c.status == 'done' ? 'done' : ''}"><span class="nm">${esc(c.need)}</span><span class="tm">${when(c.created_at)}</span>
       <span class="ds">${c.status == 'work' ? n.cst.work(esc(c.volunteer || '')) : n.cst[c.status]}${c.urgent ? ` · <span class="tag urg">${A.T('urg')}</span>` : ''}</span>
@@ -263,6 +336,9 @@ const PAGES = (() => {
         <h2>${n.hi(esc(me.name.split(' ')[0]))}</h2>
         ${opRec ? `<p class="note">${n.op}</p>` : ''}
         <div class="card stcard st-${me.status}">${vt}<p>${n.st[me.status]}</p></div>
+        ${!me.has_pw && !opRec ? `<form class="card" id="spF" novalidate><h3>${n.setPwT}</h3><p class="sub">${n.setPwS}</p>
+          <label for="spPw" class="vh">${n.pw}</label><input id="spPw" type="password" autocomplete="new-password" maxlength="100" placeholder="${n.pwHint}">
+          <p class="err" id="spErr" hidden></p><div class="fa"><button class="p" type="submit">${n.setPwGo}</button></div></form>` : ''}
         ${me.status != 'rejected' ? `<form class="rf" id="rqf" novalidate><h3>${n.newT}</h3>
           <div class="chips" id="rqQuick">${Object.entries(n.quick).map(([k, v]) => `<button type="button" class="chipb" data-q="${k}">${v}</button>`).join('')}</div>
           <label for="rqNeed" class="vh">${n.newT}</label><textarea id="rqNeed" maxlength="1000" placeholder="${n.needPh}"></textarea>
@@ -286,12 +362,18 @@ const PAGES = (() => {
       b.disabled = true;
       try { await API.req('POST', `/api/recipients/me/calls/${b.dataset.thx}/thanks`, null, RH(tok)); cabinet(tok) } catch (x) { A.toast(x.message); b.disabled = false }
     });
+    if ($('#spF')) $('#spF').onsubmit = async e => {
+      e.preventDefault(); const pw = $('#spPw').value;
+      if (pw.length < 6) { $('#spErr').hidden = false; $('#spErr').textContent = n.ePw; return }
+      try { await API.req('POST', '/api/recipients/me/password', { password: pw }, RH(tok)); A.toast(n.setPwOk); cabinet(tok) }
+      catch (x) { $('#spErr').hidden = false; $('#spErr').textContent = x.status ? x.message : A.T('netErr') }
+    };
     if ($('#rqNext')) $('#rqNext').onclick = () => { opRec = null; need() };
     if ($('#rqDel')) $('#rqDel').onclick = async () => {
       if (!delArm) { delArm = true; return cabinet(tok) }
       delArm = false;
       try { await API.req('DELETE', '/api/recipients/me', null, RH(tok)) } catch (x) { if (x.status != 401) { A.toast(A.T('netErr')); return } }
-      setRT(null); A.toast(A.T('deleted')); need();
+      setRT(null); A.toast(A.T('deleted')); mark(); need();
     };
   }
 
@@ -303,7 +385,7 @@ const PAGES = (() => {
     if (API.online && p.token) {
       try {
         [v, board] = await Promise.all([API.req('GET', '/api/volunteers/me', null, p.token), API.req('GET', '/api/leaderboard')]);
-        p.status = v.status; p.team = v.team; A.setProf(p);
+        p.status = v.status; p.team = v.team; p.has_pw = v.has_pw; A.setProf(p); nav();
       } catch (e) { if (e.status == 401) { p.token = null; A.setProf(p) } }
     }
     const s = v?.stats || { done: 0, hours: 0, thanks: 0, active: 0, level: 'novice', level_from: 0, next: 'helper', next_at: 10 };
@@ -322,6 +404,7 @@ const PAGES = (() => {
         <div class="tiles">${tile(s.done, m.tDone)}${tile(s.hours, m.tHours)}${tile(s.thanks, m.tThanks)}${tile(s.active, m.tWork)}</div>
         <div class="fa"><button type="button" class="p" id="meMap">${m.map}</button><button type="button" id="meEdit">${m.edit}</button><button type="button" id="meCert">${m.cert}</button></div>
       </section>
+      ${v && !v.has_pw ? `<p class="note warn">${m.noPw} <a href="#volunteer">${m.edit}</a></p>` : ''}
       ${!v ? `<p class="note">${m.off}</p>` : `<section class="card"><h3>${m.path}</h3><ol class="path">${steps}</ol>
         <p class="stnote st-${st}">${m.st[st]}</p>
         <div class="fa">
@@ -469,7 +552,7 @@ const PAGES = (() => {
         <span class="ds">${contact(l.contact)}${l.org ? ' · ' + esc(l.org) : ''}${l.message ? '<br>' + esc(l.message) : ''}</span></li>`).join('') : `<li class="empty">${c.empty}</li>`}</ul>
     </div>`;
     $('#coRef').onclick = coord;
-    $('#coOut').onclick = () => { coordKey = null; opRec = null; ss.set('vol-coord', null); ss.set('vol-coord-demo', null); coord() };
+    $('#coOut').onclick = () => { coordKey = null; opRec = null; ss.set('vol-coord', null); ss.set('vol-coord-demo', null); mark(); coord() };
     el.querySelectorAll('[data-co]').forEach(b => b.onclick = async () => {
       const [kind, id, act] = b.dataset.co.split(':');
       const body = act == 'no' ? { decision: 'reject' } : { decision: 'approve', level: act == 'doc' ? 'doc' : 'call' };
@@ -488,16 +571,16 @@ const PAGES = (() => {
       if (!pw) { $('#coErr').hidden = false; $('#coErr').textContent = c.empty0 || c.bad; $('#coPw').focus(); return }
       try {
         const r = await API.req('POST', '/api/coord/login', { password: pw });
-        coordKey = pw; coordDemo = !!r.demo; ss.set('vol-coord', pw); ss.set('vol-coord-demo', r.demo ? '1' : null); coord();
+        coordKey = pw; coordDemo = !!r.demo; ss.set('vol-coord', pw); ss.set('vol-coord-demo', r.demo ? '1' : null); mark(); coord();
       } catch (x) { $('#coErr').hidden = false; $('#coErr').textContent = x.status == 401 || x.status == 422 ? c.bad : x.status == 404 ? c.old : A.T('netErr') }
     };
   }
 
-  const PAGES_MAP = { home, need, me, partners, coord };
+  const PAGES_MAP = { home, login, need, me, partners, coord };
   return {
     init(a) { A = a },
     mark,
     show(pg, arg) { cur = pg; mark(); curArg = arg || ''; delArm = false; PAGES_MAP[pg]?.(curArg) },
-    relang() { if (cur && $('#' + cur) && !$('#' + cur).hidden) PAGES_MAP[cur]?.(curArg) },
+    relang() { nav(); if (cur && $('#' + cur) && !$('#' + cur).hidden) PAGES_MAP[cur]?.(curArg) },
   };
 })();

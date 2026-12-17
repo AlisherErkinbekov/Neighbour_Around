@@ -24,7 +24,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import db, routes_coord, routes_people
+from . import auth, db, routes_coord, routes_people
 from .deps import current_volunteer, now_ms, volunteer_or_operator
 from .phone import ERROR_TEXT, validate_kg_phone
 from .schemas import CallIn, CallPatch, PhoneCheck, PhotoIn, TrainingIn, VolunteerIn
@@ -86,6 +86,7 @@ async def validation_error(_: Request, exc: RequestValidationError):
     return JSONResponse(status_code=422, content={"error": msg, "field": loc[0] if loc else None, "details": details})
 
 
+app.include_router(auth.router)
 app.include_router(routes_people.router)
 app.include_router(routes_coord.router)
 
@@ -150,13 +151,15 @@ def _vol_values(v: VolunteerIn) -> tuple:
 
 @app.post("/api/volunteers", status_code=201, tags=["волонтёры"])
 def register(v: VolunteerIn):
+    if not v.password:
+        raise HTTPException(422, "Придумайте пароль — минимум 6 символов. По нему вы войдёте с любого устройства.")
     token = secrets.token_urlsafe(24)
     t = now_ms()
     with db.tx() as conn:
         cur = conn.execute(
-            """INSERT INTO volunteers (token, name, phone, districts, help, days, lang, team, created_at, updated_at)
-               VALUES (?,?,?,?,?,?,?,?,?,?)""",
-            (token, *_vol_values(v), t, t),
+            """INSERT INTO volunteers (token, name, phone, districts, help, days, lang, team, pw, created_at, updated_at)
+               VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
+            (token, *_vol_values(v), auth.hash_pw(v.password), t, t),
         )
         r = conn.execute("SELECT * FROM volunteers WHERE id = ?", (cur.lastrowid,)).fetchone()
     return {"token": token, "volunteer": db.row_to_volunteer(r)}
@@ -177,6 +180,8 @@ def update_me(v: VolunteerIn, vol: dict = Depends(current_volunteer)):
                WHERE id=?""",
             (*_vol_values(v), now_ms(), vol["id"]),
         )
+        if v.password:
+            conn.execute("UPDATE volunteers SET pw=? WHERE id=?", (auth.hash_pw(v.password), vol["id"]))
         r = conn.execute("SELECT * FROM volunteers WHERE id = ?", (vol["id"],)).fetchone()
     return db.row_to_volunteer(r)
 

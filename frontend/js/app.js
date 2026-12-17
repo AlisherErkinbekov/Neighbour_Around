@@ -89,7 +89,7 @@ const togD=k=>{const b=document.querySelector(`[name=rd][value=${k}]`);b.checked
 $('#mini').addEventListener('click',e=>{const p=e.target.closest('path');if(p)togD(p.dataset.k)});
 $('#mini').addEventListener('keydown',e=>{const p=e.target.closest('path');if(p&&(e.key=='Enter'||e.key==' ')){e.preventDefault();togD(p.dataset.k)}});
 $('#rDist').addEventListener('change',drawMini);
-function formTexts(){$('#rfT').textContent=prof?T('formEdit'):T('formNew');$('#rGo').textContent=prof?T('goEdit'):T('goNew');$('#rDel').textContent=delArm?T('delSure'):T('del')}
+function formTexts(){$('#rfT').textContent=prof?T('formEdit'):T('formNew');$('#rPwL').textContent=prof?T('rPwNew'):T('rPw');$('#rGo').textContent=prof?T('goEdit'):T('goNew');$('#rDel').textContent=delArm?T('delSure'):T('del')}
 function fillForm(){const p=prof;$('#already').hidden=!p;$('#rDel').hidden=!p;delArm=false;
   if(p){$('#alName').textContent=p.name;$('#rName').value=p.name;$('#rPhone').value=ph(p.phone).display;$('#rOk').checked=true;$('#rAdult').checked=true;$('#rTeam').value=p.team||'';rdays=p.days.map(d=>({...d}))}else rdays=blankDays();
   drawChips();if(p){document.querySelectorAll('[name=rd]').forEach(x=>x.checked=p.dists.includes(x.value));document.querySelectorAll('[name=rh]').forEach(x=>x.checked=p.help.includes(x.value))}
@@ -105,17 +105,17 @@ $('#rDel').onclick=async()=>{if(!delArm){delArm=true;formTexts();return}
 const showErr=(msg,focus)=>{$('#rErr').hidden=!msg;$('#rErr').textContent=msg||'';if(msg&&focus)$(focus)?.focus()};
 let sending=false;
 $('#rf').onsubmit=async e=>{e.preventDefault();if(sending)return;
-  const name=$('#rName').value.trim(),pr=phoneHint(true),dists=checked('rd'),help=checked('rh'),bad=rdays.find(d=>d.on&&d.from>=d.to);
-  const [err,f]=!name?[T('eName'),'#rName']:!pr.valid?[T('ePh')[pr.error],'#rPhone']:!dists.length?[T('eDist')]:!rdays.some(d=>d.on)?[T('eDays')]:bad?[T('eTime')]:!$('#rAdult').checked?[T('eAdult'),'#rAdult']:!$('#rOk').checked?[T('eOk'),'#rOk']:[''];
+  const name=$('#rName').value.trim(),pw=$('#rPw').value,pr=phoneHint(true),dists=checked('rd'),help=checked('rh'),bad=rdays.find(d=>d.on&&d.from>=d.to);
+  const [err,f]=!name?[T('eName'),'#rName']:!pr.valid?[T('ePh')[pr.error],'#rPhone']:!dists.length?[T('eDist')]:!rdays.some(d=>d.on)?[T('eDays')]:bad?[T('eTime')]:(pw.length<6&&(pw||(!prof&&API.online)))?[T('ePw'),'#rPw']:!$('#rAdult').checked?[T('eAdult'),'#rAdult']:!$('#rOk').checked?[T('eOk'),'#rOk']:[''];
   showErr(err,f);if(err)return;
   const days=rdays.map(d=>({...d})),first=!prof,team=$('#rTeam').value.trim()||null;let token=prof?.token||null,st=prof?.status||null;
   if(API.online){sending=true;const b=$('#rGo'),old=b.textContent;b.textContent=T('sending');b.disabled=true;
-    const body={name,phone:pr.e164,districts:dists,help,days,lang,team,adult:true,consent:true};
+    const body={name,phone:pr.e164,districts:dists,help,days,lang,team,adult:true,password:pw||null,consent:true};
     try{if(token){try{st=(await API.req('PUT','/api/volunteers/me',body,token)).status}catch(x){if(x.status!=401)throw x;token=null}}
       if(!token){const r=await API.req('POST','/api/volunteers',body);token=r.token;st=r.volunteer.status}}
     catch(x){showErr(x.status==422?x.message:T('netErr'),x.field=='phone'?'#rPhone':null);return}
     finally{sending=false;b.disabled=false;b.textContent=old}}
-  prof={name,phone:pr.display,dists,help,days,team,at:prof?.at||Date.now(),token,status:st};store.set(PKEY,prof);me=name;
+  prof={name,phone:pr.display,dists,help,days,team,at:prof?.at||Date.now(),token,status:st,has_pw:!!(pw||prof?.has_pw)};$('#rPw').value='';store.set(PKEY,prof);me=name;
   if(first&&dists.length<4)fDist='mine';location.hash=(API.online&&st!='verified')?'me':'app'};
 $('#toApp').onclick=()=>{location.hash='app';route()};
 $('#brand').onclick=()=>{location.hash='home'};
@@ -147,7 +147,7 @@ staticTexts();
 /* ---------- карта Leaflet ---------- */
 /* ---------- общее для страниц из pages.js ---------- */
 window.APP={T,esc,store,toast,ph,telA,PL,DIST,distOf,atPlace,ll,shortP,route,loadCalls,
-  get prof(){return prof},setProf(p){prof=p;me=p?.name||'';if(p)store.set(PKEY,p);else try{localStorage.removeItem(PKEY)}catch(e){}},
+  resetForm(){$('#rf').reset();rdays=blankDays();delArm=false},get prof(){return prof},setProf(p){prof=p;me=p?.name||'';if(p)store.set(PKEY,p);else try{localStorage.removeItem(PKEY)}catch(e){}},
   get lang(){return lang}};
 PAGES.init(window.APP);
 
@@ -314,9 +314,9 @@ $('#fd').onchange=e=>{fDist=e.target.value;fly(fBounds());drawMap();drawList()};
 $('#sim').onclick=sim;
 
 /* ---------- переходы между страницами ---------- */
-const PAGE_IDS=['home','reg','appv','need','me','partners','coord'];
+const PAGE_IDS=['home','login','reg','appv','need','me','partners','coord'];
 function route(){const h=location.hash.slice(1);PAGES.mark();
-  const pg=h=='app'?(prof?'appv':'reg'):(h=='volunteer'||h=='register')?'reg':h=='me'?(prof?'me':'reg'):(h=='need'||h=='coord')?h:(h=='partners'||h=='family')?'partners':'home';
+  const pg=h=='app'?(prof?'appv':'reg'):(h=='volunteer'||h=='register')?'reg':h=='me'?(prof?'me':'reg'):(h=='need'||h=='coord'||h=='login')?h:(h=='partners'||h=='family')?'partners':'home';
   PAGE_IDS.forEach(id=>{$('#'+id).hidden=id!=pg});const app=pg=='appv';
   document.querySelectorAll('.av').forEach(x=>x.hidden=!app);
   if(app){fdOpts();drawWho();homeTxt();render();loadCalls();setTimeout(()=>{map.invalidateSize();map.fitBounds(fBounds())},60)}else if(pg=='reg')fillForm();else PAGES.show(pg,h);
@@ -328,6 +328,6 @@ setInterval(()=>{if(!$('#appv').hidden){drawList();drawWho()}},60000);
 function drawMode(){$('#mode').textContent=API.online?T('online'):T('offline')}
 API.detect().then(on=>{drawMode();if(!on)return;loadCalls();
   PAGES.relang();
-  if(prof?.token)API.req('GET','/api/volunteers/me',null,prof.token).then(v=>{prof.status=v.status;prof.team=v.team;store.set(PKEY,prof)}).catch(e=>{if(e.status==401){prof.token=null;store.set(PKEY,prof)}});
+  if(prof?.token)API.req('GET','/api/volunteers/me',null,prof.token).then(v=>{prof.status=v.status;prof.team=v.team;prof.has_pw=v.has_pw;store.set(PKEY,prof);PAGES.mark()}).catch(e=>{if(e.status==401){prof.token=null;store.set(PKEY,prof)}});
   setInterval(()=>{if(!document.hidden&&!$('#appv').hidden)loadCalls()},15000)});
 }

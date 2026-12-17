@@ -9,6 +9,7 @@ import json
 import secrets
 import time
 
+from .auth import hash_pw
 from .db import tx
 
 MIN = 60_000
@@ -17,6 +18,7 @@ DAY = 24 * 60 * MIN
 ALL_WEEK = json.dumps([{"on": True, "from": "10:00", "to": "20:00"}] * 7)
 
 # имя, телефон, команда, районы, статус, балл теста
+DEMO_PASSWORD = "demo123"
 VOLUNTEERS = [
     ("Айпери Токтогулова", "+996555000111", "Университет Ала-Тоо", ["len", "sve"], "verified", 5),
     ("Тимур Асанов", "+996700000222", "КРСУ", ["okt"], "verified", 5),
@@ -99,4 +101,8 @@ def seed_if_empty() -> int:
                 (secrets.token_urlsafe(24), name, phone, g, birth, last4, pens, dis, dist, place, addr, tn, tp, by,
                  now - 2 * 60 * MIN),
             )
+        # демо-входы: любой демо-волонтёр или нуждающийся входит с паролем demo123
+        demo_pw = hash_pw(DEMO_PASSWORD)
+        conn.execute("UPDATE volunteers SET pw=?", (demo_pw,))
+        conn.execute("UPDATE recipients SET pw=?", (demo_pw,))
         return len(DEMO)

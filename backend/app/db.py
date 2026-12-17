@@ -102,6 +102,10 @@ MIGRATIONS = {
         "training_score": "INTEGER",
         "id_photo": "TEXT",
         "verified_at": "INTEGER",
+        "pw": "TEXT",
+    },
+    "recipients": {
+        "pw": "TEXT",
     },
     "calls": {
         "recipient_id": "INTEGER",
@@ -185,6 +189,7 @@ def row_to_volunteer(r: sqlite3.Row) -> dict:
         "status": r["status"],
         "training_score": r["training_score"],
         "has_photo": bool(r["id_photo"]),
+        "has_pw": bool(r["pw"]),
         "created_at": r["created_at"],
     }
 
@@ -206,6 +211,7 @@ def row_to_recipient(r: sqlite3.Row, private: bool = False) -> dict:
         "trusted_name": r["trusted_name"],
         "trusted_phone": r["trusted_phone"],
         "registered_by": r["registered_by"],
+        "has_pw": bool(r["pw"]),
         "verify": r["verify"],
         "status": r["status"],
         "has_photo": bool(r["doc_photo"]),

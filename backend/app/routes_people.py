@@ -6,7 +6,7 @@ import secrets
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Response
 
-from . import db
+from . import auth, db
 from .deps import current_recipient, is_coordinator, now_ms
 from .pin import validate_pin
 from .schemas import LeadIn, RecipientIn, RequestIn
@@ -24,17 +24,20 @@ def register_recipient(r: RecipientIn, x_coordinator_key: str | None = Header(No
     """
     p = validate_pin(r.pin)
     by_operator = is_coordinator(x_coordinator_key)
+    if not r.password and not by_operator:
+        raise HTTPException(422, "Придумайте пароль — минимум 6 символов. По нему вы войдёте с любого устройства.")
     token = secrets.token_urlsafe(24)
     with db.tx() as conn:
         cur = conn.execute(
             """INSERT INTO recipients (token, name, phone, gender, birth, pin_last4, pensioner, disability,
                doc_photo, district, place, address, lat, lon, trusted_name, trusted_phone, registered_by,
-               verify, status, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+               verify, status, pw, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
             (token, r.name, r.phone, p.gender, p.birth.isoformat(), r.pin[-4:], int(p.pensioner), r.disability,
              r.doc_photo, r.district, r.place, r.address, r.lat, r.lon, r.trusted_name, r.trusted_phone,
              "operator" if by_operator else r.registered_by,
              "call" if by_operator else "none",
-             "verified" if by_operator else "pending", now_ms()),
+             "verified" if by_operator else "pending",
+             auth.hash_pw(r.password) if r.password else None, now_ms()),
         )
         row = conn.execute("SELECT * FROM recipients WHERE id=?", (cur.lastrowid,)).fetchone()
     return {"token": token, "recipient": {**db.row_to_recipient(row), "age": p.age}}
@@ -47,6 +50,14 @@ def recipient_me(rec: dict = Depends(current_recipient)):
             "SELECT * FROM calls WHERE recipient_id=? ORDER BY created_at DESC LIMIT 50", (rec["id"],)
         ).fetchall()
     return {**rec, "calls": [db.row_to_call(c) for c in calls]}
+
+
+@router.post("/api/recipients/me/password", status_code=204, tags=["нуждающиеся"])
+def recipient_password(body: auth.PasswordIn, rec: dict = Depends(current_recipient)):
+    """Задать или сменить пароль (например, если человека зарегистрировал координатор по звонку)."""
+    with db.tx() as conn:
+        conn.execute("UPDATE recipients SET pw=? WHERE id=?", (auth.hash_pw(body.password), rec["id"]))
+    return Response(status_code=204)
 
 
 @router.delete("/api/recipients/me", status_code=204, tags=["нуждающиеся"])

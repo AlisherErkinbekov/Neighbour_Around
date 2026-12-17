@@ -14,18 +14,20 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-<link rel="stylesheet" href="css/tokens.css?v=1.2">
-<link rel="stylesheet" href="css/styles.css?v=1.2">
+<link rel="stylesheet" href="css/tokens.css?v=1.3">
+<link rel="stylesheet" href="css/styles.css?v=1.3">
 </head>
 <body>
 <header class="top">
   <h1 id="brand" title=""><span data-t="title">Звонки волонтёрам</span><small data-t="sub">Бишкек · пожилые люди и люди с инвалидностью</small></h1>
+  <nav class="topnav" id="topnav" aria-label="Меню"></nav>
   <div class="kpi av" hidden><div><b id="kN">0</b><span data-t="kN">новых</span></div><div><b id="kW">0</b><span data-t="kW">в работе</span></div><div><b id="kD">0</b><span data-t="kD">выполнено сегодня</span></div></div>
   <div class="who av" id="who" hidden></div>
   <div class="lang" role="group" aria-label="Тил / Язык" id="lang"><button type="button" data-l="ky" lang="ky">Кыргызча</button><button type="button" data-l="ru" lang="ru">Русский</button></div>
 </header>
 
 <section class="pg" id="home" hidden></section>
+<section class="pg" id="login" hidden></section>
 <section class="pg" id="need" hidden></section>
 <section class="pg" id="me" hidden></section>
 <section class="pg" id="partners" hidden></section>
@@ -51,6 +53,7 @@
       <label for="rName"><span data-t="rName">Имя и фамилия</span><input id="rName" required autocomplete="name" placeholder="Айпери Токтогулова"></label>
       <label for="rPhone"><span data-t="rPhone">Телефон</span><input id="rPhone" type="tel" inputmode="tel" required autocomplete="tel" placeholder="+996 555 123 456" aria-describedby="phHint"><span class="hint" id="phHint" aria-live="polite"></span></label>
     </div>
+    <label for="rPw"><span id="rPwL">Пароль для входа</span><input id="rPw" type="password" autocomplete="new-password" maxlength="100"><span class="hint" data-t="rPwHint">Минимум 6 символов. По телефону и паролю вы войдёте с любого устройства.</span></label>
     <label for="rTeam"><span data-t="rTeam">Вуз, школа или команда (необязательно)</span><input id="rTeam" autocomplete="organization" maxlength="80" data-tp="rTeamPh" placeholder="Университет Ала-Тоо"></label>
     <fieldset><legend><span data-t="lgDist">Где удобно помогать</span> <small data-t="lgDistS">— можно нажать на район на карте слева</small></legend><div class="chips" id="rDist"></div></fieldset>
     <fieldset><legend data-t="lgHelp">Чем можете помочь</legend><div class="chips" id="rHelp"></div></fieldset>
@@ -96,18 +99,17 @@
 </main>
 <p class="foot"><span data-t="foot"></span> <b id="mode"></b></p>
 </div>
-<footer class="gfoot"><a href="#home" data-t="fHome">Главная</a><a href="#need" data-t="fNeed">Мне нужна помощь</a><a href="#volunteer" data-t="fVol">Стать волонтёром</a><a href="#partners" data-t="fPart">Семьям и партнёрам</a><a href="#coord" data-t="fCoord">Вход для координатора</a></footer>
 <div class="toast" id="toast" hidden role="status"><span id="tMsg"></span><button id="undo" data-t="undo">Отменить</button></div>
 
 <noscript><p class="foot">Для работы сайта включите JavaScript.</p></noscript>
 <script src="vendor/leaflet/leaflet.js"></script>
-<script src="js/geodata.js?v=1.2"></script>
-<script src="js/i18n.js?v=1.2"></script>
-<script src="js/phone.js?v=1.2"></script>
-<script src="js/pin.js?v=1.2"></script>
-<script src="js/i18n-pages.js?v=1.2"></script>
-<script src="js/pages.js?v=1.2"></script>
-<script src="js/api.js?v=1.2"></script>
-<script src="js/app.js?v=1.2"></script>
+<script src="js/geodata.js?v=1.3"></script>
+<script src="js/i18n.js?v=1.3"></script>
+<script src="js/phone.js?v=1.3"></script>
+<script src="js/pin.js?v=1.3"></script>
+<script src="js/i18n-pages.js?v=1.3"></script>
+<script src="js/pages.js?v=1.3"></script>
+<script src="js/api.js?v=1.3"></script>
+<script src="js/app.js?v=1.3"></script>
 </body>
 </html>

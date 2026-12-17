@@ -46,6 +46,14 @@ class Day(BaseModel):
         return self
 
 
+def _password(v: str | None) -> str | None:
+    if v is None or v == "":
+        return None
+    if len(v) < 6:
+        raise ValueError("Пароль — минимум 6 символов.")
+    return v
+
+
 class VolunteerIn(BaseModel):
     name: str = Field(min_length=2, max_length=80)
     phone: str
@@ -55,7 +63,13 @@ class VolunteerIn(BaseModel):
     lang: Literal["ru", "ky"] = "ru"
     team: str | None = Field(None, max_length=80)
     adult: bool = True
+    password: str | None = Field(None, max_length=100)
     consent: bool
+
+    @field_validator("password")
+    @classmethod
+    def check_password(cls, v: str | None) -> str | None:
+        return _password(v)
 
     @field_validator("name")
     @classmethod
@@ -155,7 +169,13 @@ class RecipientIn(BaseModel):
     trusted_name: str | None = Field(None, max_length=80)
     trusted_phone: str | None = None
     registered_by: Literal["self", "relative", "operator"] = "self"
+    password: str | None = Field(None, max_length=100)
     consent: bool
+
+    @field_validator("password")
+    @classmethod
+    def check_password(cls, v: str | None) -> str | None:
+        return _password(v)
 
     @field_validator("name")
     @classmethod
