@@ -140,8 +140,16 @@ function staticTexts(){document.documentElement.lang=lang;document.title=T('titl
   fdOpts()}
 function fdOpts(){$('#fd').innerHTML=`<option value="">${T('fdAll')}</option>`+(prof&&prof.dists.length<4?`<option value="mine">${T('mine')}</option>`:'')+Object.keys(DIST).map(k=>`<option value="${k}">${T('dist')(k)}</option>`).join('');$('#fd').value=fDist}
 let afterLang=()=>{};
-function setLang(l){lang=l;store.set(LKEY,l);staticTexts();
+function setLang(l){lang=l;store.set(LKEY,l);staticTexts();themeBtn();
   if($('#appv').hidden){drawChips();drawDays();drawMini();formTexts();if(prof)$('#alName').textContent=prof.name}else afterLang();PAGES.relang()}
+/* ---------- светлая / тёмная тема ----------
+   Без выбора сайт следует настройке телефона или компьютера. Нажатие на кнопку закрепляет тему. */
+const darkMQ=matchMedia('(prefers-color-scheme: dark)');
+const isDark=()=>{const t=document.documentElement.dataset.theme;return t?t=='dark':darkMQ.matches};
+function themeBtn(){const d=isDark(),b=$('#theme');b.setAttribute('aria-label',d?T('toLight'):T('toDark'));b.title=b.getAttribute('aria-label');b.classList.toggle('dk',d)}
+$('#theme').onclick=()=>{const t=isDark()?'light':'dark';document.documentElement.dataset.theme=t;try{localStorage.setItem('vol-theme',t)}catch(e){}themeBtn()};
+darkMQ.addEventListener?.('change',themeBtn);
+themeBtn();
 $('#lang').onclick=e=>{const b=e.target.closest('button');if(b){setLang(b.dataset.l);drawMode();if($('#appv').hidden)phoneHint(false)}};
 staticTexts();
 

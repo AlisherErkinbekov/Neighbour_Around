@@ -48,6 +48,7 @@ I.en = {
   fHome: 'Home', fNeed: 'I need help', fVol: 'Become a volunteer', fPart: 'Families and partners', fCoord: 'Coordinator login',
   lvl: { novice: 'Newcomer', helper: 'Helper', mentor: 'Mentor', ambassador: 'Ambassador' },
   rPw: 'Password', rPwNew: 'New password (leave empty to keep the current one)', rPwHint: 'At least 6 characters. With your phone and password you can log in from any device.', ePw: 'Create a password — at least 6 characters.',
+  toLight: 'Switch to light theme', toDark: 'Switch to dark theme',
   nav: { menu: 'Menu', home: 'Home', map: 'Requests map', prof: 'My profile', need: 'My requests', part: 'Families and partners', coord: 'Coordinator', login: 'Log in', logout: 'Log out', bye: 'You have logged out.',
     noPw: 'This account has no password — you will not be able to log in again after logging out. Log out anyway?' },
   lg: { h: 'Log in', lead: 'For volunteers and people who need help.', pw: 'Password', go: 'Log in', bad: 'Wrong phone number or password.', ePw: 'Enter your password.',

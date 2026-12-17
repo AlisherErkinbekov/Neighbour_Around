@@ -391,3 +391,12 @@ button.wide{width:100%;min-height:50px;font-size:17px}
 .narrow.slim{max-width:460px}
 .haveacc{margin:0;text-align:center;font-size:15px}
 .haveacc a{font-weight:700}
+
+/* ===== кнопка темы ===== */
+.themeb{width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;border:1.5px solid #ffffff90;background:transparent;color:#fff;display:grid;place-items:center;flex:none}
+.themeb:hover{background:#ffffff26}
+.themeb:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.themeb .ico{width:22px;height:22px}
+.themeb .sun{display:none}.themeb.dk .sun{display:block}.themeb.dk .moon{display:none}
+@media(prefers-reduced-motion:no-preference){body,.card,.authc,.role,.qcard,form,.tile{transition:background-color .25s,border-color .25s}}
+.topnav>*{flex:none}
